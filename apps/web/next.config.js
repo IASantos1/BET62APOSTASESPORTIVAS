@@ -22,7 +22,7 @@ const nextConfig = {
   },
   output: 'standalone',
   // O driver do PostgreSQL corre só no servidor e não deve ser empacotado pelo webpack.
-  // instrumentationHook: arranca o coletor do WinHouse (src/instrumentation.ts) com o servidor.
+  // instrumentationHook: inicialização do servidor em src/instrumentation.ts.
   experimental: { serverComponentsExternalPackages: ['pg'], instrumentationHook: true },
   compress: true,
   reactStrictMode: true,
