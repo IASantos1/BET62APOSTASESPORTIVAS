@@ -1,8 +1,8 @@
 'use client';
 
-import { SoftbetBook } from '../sports/SoftbetBook';
+import { NativeSportsbook } from '../sports/NativeSportsbook';
 
-/** A área oficial de apostas e recibos do sportsbook Softbet. */
+/** Área de histórico consultada diretamente na API do sportsbook Softbet. */
 export function BetsSection(_props: { compact?: boolean; onNavigate?: () => void } = {}) {
-  return <SoftbetBook initialRoute="/bets" />;
+  return <NativeSportsbook initialView="bets" />;
 }

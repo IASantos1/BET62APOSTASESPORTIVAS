@@ -1,6 +1,6 @@
 # Integração Softbet
 
-O site agora apresenta o sportsbook Softbet em `/desporto` e `/live`, usa o catálogo Softbet em `/casino` e envia launches e movimentos financeiros pela API Softbet. As contas e o saldo BET62 continuam na base de dados local; as credenciais ficam só no servidor.
+O site apresenta uma interface de sportsbook nativa em `/desporto` e `/live`, consulta o feed Softbet diretamente com sessões de visitante/jogador e envia os jogos de casino e movimentos financeiros pela API Softbet. As contas e o saldo BET62 continuam na base de dados local; as credenciais ficam só no servidor.
 
 ## Configuração do servidor
 
@@ -26,7 +26,8 @@ No painel Softbet:
 
 ## Fluxos ligados
 
-- O sportsbook usa sessões de jogador autenticado e tokens de visitante emitidos no servidor. O segredo nunca segue para o browser.
+- O sportsbook usa sessões de jogador autenticado e tokens de visitante emitidos no servidor. O browser consulta os endpoints de leitura documentados pela Softbet com o bearer token; o segredo HMAC nunca segue para o browser.
+- A interface própria mostra eventos, odds, mercados, placar e boletim de apostas. Os detalhes e estatísticas dependem da cobertura existente em cada evento; a integração não inventa posições da bola.
 - O casino lista `/api/v1/games/catalog`; visitantes iniciam jogos demo e jogadores autenticados iniciam jogos reais em EUR.
 - `/api/softbet/wallet` verifica HMAC, timestamp, prefixo da chave e nonce antes de mudar saldos. Os movimentos ficam idempotentes em PostgreSQL, as apostas concorrentes bloqueiam a conta e rollbacks são tratados pela referência original.
 - A autoexclusão existente também é enviada ao endpoint Softbet. A carteira recusa novos débitos enquanto a exclusão estiver ativa.
@@ -34,4 +35,4 @@ No painel Softbet:
 
 ## O que continua no painel Softbet
 
-As chaves, allowlists, planos e faturação, aprovação/go-live, seleção de estúdios, limites, branding e controlos operacionais são configurados no painel. O catálogo, iframe, carteira, sessões e autoexclusão estão ligados no código. Funcionalidades opcionais do Operator API, como campanhas/grants de free bets, free spins, relatórios, override de limites e gestão de equipas, ainda precisam de uma interface e regras de negócio específicas se forem usadas pelo BET62.
+As chaves, allowlists, planos e faturação, aprovação/go-live, seleção de estúdios, limites, branding e controlos operacionais são configurados no painel. O catálogo, interface própria, carteira, sessões e autoexclusão estão ligados no código. Funcionalidades opcionais do Operator API, como campanhas/grants de free bets, free spins, relatórios, override de limites e gestão de equipas, ainda precisam de uma interface e regras de negócio específicas se forem usadas pelo BET62.

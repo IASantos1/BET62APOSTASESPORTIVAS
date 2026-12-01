@@ -81,11 +81,11 @@ export function middleware(request: NextRequest) {
 
   const cspHeader = `
     default-src 'self';
-    script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdn.jsdelivr.net https://book.softbet.io;
+    script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdn.jsdelivr.net;
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     font-src 'self' https://fonts.gstatic.com;
     img-src 'self' blob: data: https:;
-    frame-src 'self' https://book.softbet.io https:;
+    frame-src 'self' https:;
     connect-src 'self' ws: wss: https:;
     media-src 'self';
     object-src 'none';

@@ -22,6 +22,6 @@ export const POST = route(async (request: Request) => {
   const userAgent = (request.headers.get('user-agent') || '').slice(0, 500);
   if (ip) fields.ip = ip;
   if (userAgent) fields.user_agent = userAgent;
-  const data = await softbetCall<{ session_token: string; expires_at: string; embed_url: string }>('POST', '/api/v1/sportsbook/sessions', fields);
-  return json({ session_token: data.session_token, embed_url: data.embed_url, expires_at: data.expires_at });
+  const data = await softbetCall<{ session_token: string; expires_at: string }>('POST', '/api/v1/sportsbook/sessions', fields);
+  return json({ session_token: data.session_token, expires_at: data.expires_at });
 });

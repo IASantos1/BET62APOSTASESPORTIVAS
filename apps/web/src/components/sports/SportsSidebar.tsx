@@ -17,7 +17,7 @@ export function SportsMenu({ onNavigate, explore = true }: { onNavigate?: () => 
   const pathname = usePathname();
   return (
     <nav className="space-y-1 text-sm" aria-label="Produtos">
-      <p className="px-2 pb-2 pt-1 text-[11px] font-bold uppercase tracking-widest text-white/45">Sportsbook Softbet</p>
+      <p className="px-2 pb-2 pt-1 text-[11px] font-bold uppercase tracking-widest text-white/45">Desporto</p>
       {LINKS.filter((link) => explore || link.href !== '/jogo-responsavel').map((link) => {
         const Icon = link.icon;
         return <Link key={link.href} href={link.href} onClick={onNavigate} className={cn('flex items-center gap-2 rounded-lg px-2 py-2 hover:bg-white/5', pathname === link.href ? 'bg-white/5 text-white' : 'text-white/75')}><Icon size={16} className="text-bet62-primary" /><span>{link.label}</span></Link>;
