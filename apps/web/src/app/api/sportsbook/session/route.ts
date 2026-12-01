@@ -1,6 +1,6 @@
 import { fail, json, requireUser, route } from '../../../../lib/server/auth';
 import { clientIp } from '../../../../lib/server/auth';
-import { softbetCall, softbetEurUsdRate } from '../../../../lib/server/softbet';
+import { SoftbetError, softbetCall, softbetEurUsdRate } from '../../../../lib/server/softbet';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +22,15 @@ export const POST = route(async (request: Request) => {
   const userAgent = (request.headers.get('user-agent') || '').slice(0, 500);
   if (ip) fields.ip = ip;
   if (userAgent) fields.user_agent = userAgent;
-  const data = await softbetCall<{ session_token: string; expires_at: string }>('POST', '/api/v1/sportsbook/sessions', fields);
-  return json({ session_token: data.session_token, expires_at: data.expires_at });
+  try {
+    const data = await softbetCall<{ session_token: string; expires_at: string }>('POST', '/api/v1/sportsbook/sessions', fields);
+    return json({ session_token: data.session_token, expires_at: data.expires_at });
+  } catch (error) {
+    if (error instanceof SoftbetError) {
+      console.error('[softbet player session]', error.message);
+      return json({ error: error.message }, 502);
+    }
+    console.error('[softbet player session] request failed', error);
+    return json({ error: 'Não foi possível contactar a Softbet. Verifique a rede do servidor.' }, 502);
+  }
 });

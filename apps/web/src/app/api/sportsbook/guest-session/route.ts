@@ -1,7 +1,7 @@
 import { json, route, tooManyAttempts } from '../../../../lib/server/auth';
 import { headers } from 'next/headers';
 import { clientIp } from '../../../../lib/server/auth';
-import { softbetCall } from '../../../../lib/server/softbet';
+import { SoftbetError, softbetCall } from '../../../../lib/server/softbet';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,10 +17,19 @@ export const POST = route(async (request: Request) => {
   } catch {
     return json({ error: 'Origem inválida.' }, 400);
   }
-  const data = await softbetCall<{ session_token?: string; token?: string }>('POST', '/api/v1/sportsbook/sessions/guest', {
-    origin,
-    ip,
-    ttl_minutes: '5',
-  });
-  return json({ session_token: data.session_token || data.token });
+  try {
+    const data = await softbetCall<{ session_token?: string; token?: string }>('POST', '/api/v1/sportsbook/sessions/guest', {
+      origin,
+      ip,
+      ttl_minutes: '5',
+    });
+    return json({ session_token: data.session_token || data.token });
+  } catch (error) {
+    if (error instanceof SoftbetError) {
+      console.error('[softbet guest session]', error.message);
+      return json({ error: error.message }, 502);
+    }
+    console.error('[softbet guest session] request failed', error);
+    return json({ error: 'Não foi possível contactar a Softbet. Verifique a rede do servidor.' }, 502);
+  }
 });
