@@ -1,6 +1,5 @@
 import { fail, json, requireUser, route } from '../../../lib/server/auth';
 import { ticketsView } from '../../../lib/server/tickets';
-import { BetError, OddsChanged, cleanLeg, placeBets } from '../../../lib/server/betting';
 import { query } from '../../../lib/server/db';
 
 export const dynamic = 'force-dynamic';
@@ -25,19 +24,7 @@ export const GET = route(async (req: Request) => {
   return json({ bets: await ticketsView(bets) });
 });
 
-/** Fazer apostas: { kind: single|multiple|builder, stake (€ por bilhete), legs: [...] }. */
-export const POST = route(async (req: Request) => {
-  const u = await requireUser();
-  if (u instanceof Response) return u;
-  const b = (await req.json().catch(() => ({}))) as { kind?: string; stake?: number; legs?: Record<string, unknown>[] };
-  const kind = b.kind === 'multiple' || b.kind === 'builder' ? b.kind : 'single';
-  try {
-    const legs = (Array.isArray(b.legs) ? b.legs : []).map(cleanLeg);
-    const r = await placeBets(u, kind, Number(b.stake), legs);
-    return json(r, 201);
-  } catch (e) {
-    if (e instanceof OddsChanged) return json({ error: e.message, changed: e.changed }, 409);
-    if (e instanceof BetError) return fail(e.message);
-    throw e;
-  }
-});
+/** A colocação de novas apostas é gerida pelo sportsbook Softbet embutido. */
+export async function POST() {
+  return fail('Utilize o sportsbook Softbet em /desporto.', 410);
+}

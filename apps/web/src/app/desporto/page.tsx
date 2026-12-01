@@ -1,17 +1,11 @@
 'use client';
 
-import { EventListPage } from '../../components/sports/EventListPage';
-
-const all = () => true;
+import { Header } from '../../components/layout/Header';
+import { Footer } from '../../components/layout/Footer';
+import { SoftbetBook } from '../../components/sports/SoftbetBook';
 
 export default function SportsPage() {
   return (
-    <EventListPage
-      title="Desporto"
-      filter={all}
-      basePath="/desporto"
-      emptyText="Sem eventos disponíveis de momento."
-      showLeagues
-    />
+    <div className="min-h-screen bg-bet62-bg"><Header /><SoftbetBook /><Footer /></div>
   );
 }

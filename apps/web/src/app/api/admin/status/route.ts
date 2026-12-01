@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthorized } from '../../../../lib/admin-auth';
 import { apiCall, apiSportsStatus, logoCacheStatus, warmLeaguePacks } from '../../../../lib/server/apisports';
-import { bigBangStatus, casinoGames } from '../../../../lib/server/bigbang';
 import { hasDatabase, one } from '../../../../lib/server/db';
+import { softbetConfigured, softbetEurUsdRateConfigured } from '../../../../lib/server/softbet';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,19 +12,12 @@ export async function GET(req: Request) {
   const test = new URL(req.url).searchParams.get('test') === '1';
   if (test) warmLeaguePacks();
   const apiFootball: Record<string, unknown> = { ...apiSportsStatus(), logos: logoCacheStatus() };
-  const bigBang: Record<string, unknown> = { ...bigBangStatus() };
   if (test) {
     try {
       const r = (await apiCall<Record<string, unknown>>('football', 'status')) as unknown;
       apiFootball.test = { ok: true, account: r };
     } catch (e) {
       apiFootball.test = { ok: false, error: e instanceof Error ? e.message : String(e) };
-    }
-    try {
-      const games = await casinoGames();
-      bigBang.test = { ok: games.length > 0, games: games.length, providers: new Set(games.map((g) => g.provider)).size };
-    } catch (e) {
-      bigBang.test = { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
   }
   // Base de dados (contas e carteira): sempre testada, é barato.
@@ -40,11 +33,12 @@ export async function GET(req: Request) {
   return NextResponse.json({
     database,
     apiFootball,
-    bigBang,
+    softbet: { configured: softbetConfigured(), eurUsdRateConfigured: softbetEurUsdRateConfigured() },
     env: {
       API_FOOTBALL_KEY: !!process.env.API_FOOTBALL_KEY,
-      BIGBANG_API_KEY: !!process.env.BIGBANG_API_KEY,
-      BIGBANG_API_URL: process.env.BIGBANG_API_URL || null,
+      SOFTBET_API_KEY: !!process.env.SOFTBET_API_KEY,
+      SOFTBET_API_SECRET: !!process.env.SOFTBET_API_SECRET,
+      SOFTBET_EUR_USD_RATE: softbetEurUsdRateConfigured(),
       ADMIN_PASSWORD: !!process.env.ADMIN_PASSWORD,
       DATABASE_URL: !!process.env.DATABASE_URL,
       DATA_DIR: process.env.DATA_DIR || process.env.RAILWAY_VOLUME_MOUNT_PATH || '/tmp/bet62-data',

@@ -8,13 +8,12 @@ import { Footer } from '../../components/layout/Footer';
 import { cn } from '../../lib/utils';
 
 interface Game {
-  id: number;
+  id: string;
   name: string;
   provider: string;
   image: string | null;
   type: string;
   category: string;
-  demo: boolean;
 }
 
 const POPULAR = [
@@ -41,7 +40,7 @@ const hitRank = (name: string) => {
   return index < 0 ? 999 : index;
 };
 
-function matchesCategory(game: Game, category: string, favorites: Set<number>, recentIds: Set<number>) {
+function matchesCategory(game: Game, category: string, favorites: Set<string>, recentIds: Set<string>) {
   const name = game.name.toLowerCase();
   switch (category) {
     case 'all': return true;
@@ -73,7 +72,7 @@ function GameCard({ game, favorite, onFavorite, onPlay }: {
       >
         <Heart size={16} fill={favorite ? 'currentColor' : 'none'} />
       </button>
-      <button type="button" onClick={onPlay} className="block w-full text-left" title={game.demo ? `Jogar ${game.name} em modo demo` : game.name}>
+      <button type="button" onClick={onPlay} className="block w-full text-left" title={`Abrir ${game.name}`}>
         <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-bet62-surface-2 to-bet62-surface-3 sm:aspect-[4/3]">
           {game.image ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -101,7 +100,7 @@ export default function CasinoPage() {
   const [provider, setProvider] = React.useState('');
   const [query, setQuery] = React.useState('');
   const [searchOpen, setSearchOpen] = React.useState(false);
-  const [favorites, setFavorites] = React.useState<Set<number>>(new Set());
+  const [favorites, setFavorites] = React.useState<Set<string>>(new Set());
   const [jackpotValues, setJackpotValues] = React.useState([128450.72, 86240.36, 36580.94]);
   const [extraCount, setExtraCount] = React.useState(18);
   const [playing, setPlaying] = React.useState<{ game: Game; url: string | null; error?: string } | null>(null);
@@ -140,16 +139,12 @@ export default function CasinoPage() {
   }, [games, category, favorites, provider, query, recentIds]);
 
   const play = async (game: Game) => {
-    if (!game.demo) {
-      setPlaying({ game, url: null, error: 'Este jogo não tem modo demo disponível.' });
-      return;
-    }
     setPlaying({ game, url: null });
     try {
       const response = await fetch('/api/casino/launch', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ gameId: game.id }),
+        body: JSON.stringify({ gameUuid: game.id }),
       });
       const data = (await response.json()) as { url?: string; error?: string };
       setPlaying(data.url ? { game, url: data.url } : { game, url: null, error: data.error || 'Não foi possível abrir o jogo.' });
@@ -158,7 +153,7 @@ export default function CasinoPage() {
     }
   };
 
-  const toggleFavorite = (id: number) => {
+  const toggleFavorite = (id: string) => {
     setFavorites((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
@@ -274,7 +269,7 @@ export default function CasinoPage() {
                   {moreGames.length > extraCount && <button onClick={() => setExtraCount((count) => count + 18)} className="w-full rounded-xl border border-bet62-border bg-bet62-surface/70 py-3 text-sm font-bold text-white/70 transition hover:border-bet62-primary/50 hover:text-white">VER MAIS JOGOS</button>}
                 </section>
                 <section className="rounded-2xl border border-[#166534] bg-gradient-to-br from-[#064e3b] via-[#14532d] to-[#0f172a] p-5 text-center"><h2 className="text-lg font-black text-[#86efac]">🎁 OFERTAS EXCLUSIVAS</h2><p className="my-2 text-xs text-[#bbf7d0]">Descobre as novidades e promoções disponíveis.</p><Link href="/promocoes" className="inline-flex rounded-lg bg-[#22c55e] px-4 py-2.5 text-[10px] font-black text-[#05200f]">VER PROMOÇÕES</Link></section>
-                <p className="text-center text-xs text-white/45">18+ · Joga com responsabilidade · Jogos apresentados em modo de demonstração.</p>
+                <p className="text-center text-xs text-white/45">18+ · Joga com responsabilidade · Visitantes podem abrir demos; jogar a dinheiro requer uma conta.</p>
               </>
             )}
           </>
@@ -291,7 +286,7 @@ export default function CasinoPage() {
 
       {playing && (
         <div className="fixed inset-0 z-[90] flex flex-col bg-black">
-          <div className="flex items-center justify-between gap-2 bg-bet62-bg px-3 py-2"><p className="truncate text-sm font-bold">{playing.game.name} <span className="font-normal text-white/50">· demo</span></p><button onClick={() => setPlaying(null)} aria-label="Fechar jogo" className="rounded-lg p-1.5 text-white/70 hover:text-white"><X size={20} /></button></div>
+          <div className="flex items-center justify-between gap-2 bg-bet62-bg px-3 py-2"><p className="truncate text-sm font-bold">{playing.game.name} <span className="font-normal text-white/50">· Softbet</span></p><button onClick={() => setPlaying(null)} aria-label="Fechar jogo" className="rounded-lg p-1.5 text-white/70 hover:text-white"><X size={20} /></button></div>
           {playing.url ? <iframe src={playing.url} title={playing.game.name} className="h-full w-full flex-1 border-0" allow="fullscreen; autoplay" /> : <div className="grid flex-1 place-items-center p-6 text-center text-sm text-white/70">{playing.error || <Loader2 className="animate-spin" />}</div>}
         </div>
       )}

@@ -11,6 +11,9 @@ const nextConfig = {
       { source: '/events', destination: '/desporto', permanent: true },
       { source: '/carteira', destination: '/conta/carteira', permanent: true },
       { source: '/apostas', destination: '/conta/apostas', permanent: true },
+      { source: '/live/match/:matchId', destination: '/desporto', permanent: true },
+      { source: '/desporto/liga/:name', destination: '/desporto', permanent: true },
+      { source: '/b/:token', destination: '/desporto', permanent: true },
     ];
   },
   async headers() {

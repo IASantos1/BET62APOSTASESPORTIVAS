@@ -53,6 +53,26 @@ CREATE TABLE IF NOT EXISTS transactions (
 );
 CREATE INDEX IF NOT EXISTS transactions_user ON transactions(user_id, id DESC);
 
+-- Registo durável e idempotente dos movimentos recebidos da carteira Softbet.
+CREATE TABLE IF NOT EXISTS softbet_transactions (
+  transaction_id TEXT PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id),
+  action TEXT NOT NULL,
+  amount_cents BIGINT NOT NULL,
+  status TEXT NOT NULL,
+  reversed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS softbet_nonces (
+  nonce TEXT PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS softbet_nonces_created ON softbet_nonces(created_at);
+CREATE TABLE IF NOT EXISTS softbet_voided_debits (
+  transaction_id TEXT PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Limites de jogo responsável (o jogador só os pode baixar de imediato; subir espera 24 h).
 CREATE TABLE IF NOT EXISTS user_limits (
   user_id       BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -255,7 +275,7 @@ CREATE TABLE IF NOT EXISTS wh_state (
 `;
 
 const g = globalThis as unknown as { __bet62Pool?: Pool; __bet62Schema?: Promise<void> };
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const SCHEMA_RETRY_DELAY_MS = 30_000;
 const runtime = g as typeof g & { __bet62SchemaRetryAt?: number };
 

@@ -1,5 +1,6 @@
 import { fail, json, publicUser, requireUser, route, type UserRow } from '../../../../lib/server/auth';
 import { one } from '../../../../lib/server/db';
+import { softbetCall, softbetConfigured } from '../../../../lib/server/softbet';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,5 +19,10 @@ export const POST = route(async (req: Request) => {
     `UPDATE users SET excluded_until = GREATEST(COALESCE(excluded_until, now()), now() + make_interval(days => $2)) WHERE id = $1 RETURNING *`,
     [u.id, days],
   );
+  if (softbetConfigured()) {
+    const fields: Record<string, string> = { reason: 'Self-exclusion requested by player' };
+    if (days <= 3650) fields.days = String(days);
+    await softbetCall('POST', `/api/v1/players/${encodeURIComponent(String(u.id))}/self-exclude`, fields);
+  }
   return json({ user: publicUser(next!) });
 });

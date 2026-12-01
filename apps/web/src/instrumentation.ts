@@ -1,14 +1,11 @@
-// Arranque do servidor (Next.js): liga o coletor do WinHouse quando WINHOUSE_BASE_URL está definido.
-// O import fica dentro do if (forma pedida pelo Next): na compilação "edge" o bloco desaparece.
+// O sportsbook e o casino usam as APIs e o iframe da Softbet sem processos de feed locais.
+// Inicializa o esquema antes da primeira callback financeira para cumprir os timeouts do fornecedor.
 export async function register() {
-  if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const { startWinHouseFeed } = await import('./lib/server/winhouse/feed');
-    startWinHouseFeed();
-    // Liquidação automática pela BETBY a partir do servidor (se a BETBY não o bloquear).
-    const { startServerMirror } = await import('./lib/server/mirror');
-    startServerMirror();
-    // Feed da BETBY no servidor (validação das apostas: odd atual, suspensões, golos).
-    const { startBetbyFeeds } = await import('./lib/server/betby-feed');
-    startBetbyFeeds();
+  if (process.env.NEXT_RUNTIME !== 'nodejs' || !process.env.DATABASE_URL) return;
+  const { query } = await import('./lib/server/db');
+  try {
+    await query('SELECT 1 AS ready');
+  } catch (error) {
+    console.error('[database startup]', error);
   }
 }

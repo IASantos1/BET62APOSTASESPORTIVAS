@@ -1,17 +1,11 @@
 'use client';
 
-import { EventListPage } from '../../components/sports/EventListPage';
-import type { BoardEvent } from '../../lib/board';
-
-const isLive = (e: BoardEvent) => e.status === 'live';
+import { Header } from '../../components/layout/Header';
+import { Footer } from '../../components/layout/Footer';
+import { SoftbetBook } from '../../components/sports/SoftbetBook';
 
 export default function LivePage() {
   return (
-    <EventListPage
-      title="Ao Vivo"
-      filter={isLive}
-      basePath="/live"
-      emptyText="Não há jogos ao vivo neste momento."
-    />
+    <div className="min-h-screen bg-bet62-bg"><Header /><SoftbetBook initialRoute="/live" /><Footer /></div>
   );
 }
