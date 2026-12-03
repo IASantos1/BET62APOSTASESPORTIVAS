@@ -173,7 +173,7 @@ export function EventRow({ e }: { e: BoardEvent }) {
       <Link href={matchHref(e.id, live)} className="contents">
         <div className="text-xs leading-[1.4] text-white/70">
           {live ? <LiveClock e={e} /> : <span className="whitespace-pre-line">{fmtWhen(e.startTime).replace(', ', '\n')}</span>}
-          <SourceBadge source={e.source ?? 'betby'} linked={!!e.betbyId} className="mt-1 flex w-fit" />
+          <SourceBadge className="mt-1 flex w-fit" />
         </div>
         {tennis ? (
           <TennisScoreTable
@@ -267,7 +267,7 @@ export function MatchCard({ e }: { e: BoardEvent }) {
         <Link href={matchHref(e.id, true)} className="block">
           <div className="flex items-center justify-between gap-2 text-[11.5px] text-white/55">
             <LiveClock e={e} />
-            <span className="flex min-w-0 items-center gap-1"><SourceBadge source={e.source ?? 'betby'} linked={!!e.betbyId} /><span className="truncate">{e.league}</span></span>
+            <span className="flex min-w-0 items-center gap-1"><SourceBadge /><span className="truncate">{e.league}</span></span>
           </div>
           {tennis ? (
             <div className="mt-2.5">
@@ -303,7 +303,7 @@ export function MatchCard({ e }: { e: BoardEvent }) {
         <div className="flex justify-between gap-2 text-[11.5px] text-white/55">
           <span className="flex min-w-0 items-center gap-1.5">
             <LeagueLogo sport={e.sport} league={e.league} country={e.country} className="h-4 w-4" />
-            <span className="flex min-w-0 items-center gap-1"><SourceBadge source={e.source ?? 'betby'} linked={!!e.betbyId} /><span className="truncate">{e.league}</span></span>
+            <span className="flex min-w-0 items-center gap-1"><SourceBadge /><span className="truncate">{e.league}</span></span>
           </span>
           <span className="shrink-0">{fmtWhen(e.startTime)}</span>
         </div>

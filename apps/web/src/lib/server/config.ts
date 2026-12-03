@@ -5,12 +5,6 @@ import path from 'node:path';
 // No Railway, para sobreviver a um novo deploy, monte um volume (RAILWAY_VOLUME_MOUNT_PATH) ou use
 // as variáveis de ambiente equivalentes.
 export interface SiteConfig {
-  /** Endereço com todos os mercados de um jogo, com {base} {brand} {locale} {feed} {id}. */
-  eventEndpoint?: string | null;
-  /** Campo do evento BETBY com o id do tracker e o fornecedor (statscore, betradar…). */
-  trackerField?: { path: string; provider: string } | null;
-  /** Endereço das estatísticas de um jogo na BETBY, com os mesmos marcadores. */
-  statsEndpoint?: string | null;
   /** Dimensões opcionais do tracker em pixels; null mantém o padrão responsivo. */
   trackerMobileWidthPx?: number | null;
   trackerMobileHeightPx?: number | null;
@@ -31,11 +25,6 @@ export function readConfig(): SiteConfig {
     // ainda sem ficheiro
   }
   return {
-    eventEndpoint: saved.eventEndpoint ?? process.env.BETBY_EVENT_ENDPOINT ?? null,
-    statsEndpoint: saved.statsEndpoint ?? process.env.BETBY_STATS_ENDPOINT ?? null,
-    trackerField:
-      saved.trackerField ??
-      (process.env.BETBY_TRACKER_FIELD ? { path: process.env.BETBY_TRACKER_FIELD, provider: process.env.BETBY_TRACKER_PROVIDER || 'statscore' } : null),
     trackerMobileWidthPx: saved.trackerMobileWidthPx ?? null,
     trackerMobileHeightPx: saved.trackerMobileHeightPx ?? null,
     trackerDesktopWidthPx: saved.trackerDesktopWidthPx ?? null,
