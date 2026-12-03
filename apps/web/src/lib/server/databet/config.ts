@@ -1,6 +1,6 @@
 // Configuração do provedor DATA.BET (sportsbook B2B). Um "label" identifica a marca/tenant e o token
 // autentica cada pedido (cabeçalho X-Auth-Token). Tudo pode ser trocado por variáveis de ambiente
-// (Railway) sem mexer no código: o token demo aqui é só para o repositório de demonstração.
+// (Railway) sem mexer no código. Não existe fallback para credenciais de demonstração.
 
 const env = process.env;
 
