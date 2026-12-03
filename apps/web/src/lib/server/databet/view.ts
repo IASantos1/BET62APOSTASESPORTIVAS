@@ -37,8 +37,7 @@ async function fetchList(matchStatuses: string[], dateFrom: string | null, dateT
       offset,
       order: dateFrom === null ? 'RANK_LIVE_PAGE' : 'RANK_DEFAULT',
     })
-      .then((d) => d.sportEventListByFilters)
-      .catch(() => null);
+      .then((d) => d.sportEventListByFilters);
     if (!page?.sportEvents?.length) break;
     out.push(...page.sportEvents);
     offset += page.sportEvents.length;
