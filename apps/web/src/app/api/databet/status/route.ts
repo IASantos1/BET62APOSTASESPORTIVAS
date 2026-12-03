@@ -18,6 +18,7 @@ export const GET = async () => {
     cdnBase: c.cdnBase,
     locale: c.locale,
     currency: c.currency,
+    demo: c.demo,
     feeds: feedStatus(),
   });
 };

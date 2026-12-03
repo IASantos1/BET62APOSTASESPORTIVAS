@@ -1,10 +1,17 @@
 // Configuração do provedor DATA.BET (sportsbook B2B). Um "label" identifica a marca/tenant e o token
 // autentica cada pedido (cabeçalho X-Auth-Token). Tudo pode ser trocado por variáveis de ambiente
-// (Railway) sem mexer no código. Não existe fallback para credenciais de demonstração.
+// (Railway) sem mexer no código. Sem variáveis, usa as credenciais públicas do demo (modo demonstração).
 
 const env = process.env;
 
-/** As credenciais reais são obrigatórias; não usar tokens demo como fallback em produção. */
+/**
+ * Modo demonstração: sem DATABET_LABEL / DATABET_AUTH_TOKEN no servidor, usa o label e o token
+ * públicos do site demo do DATA.BET (label cdrriyv). Podem expirar ou ser bloqueados a qualquer
+ * momento; com credenciais próprias nas variáveis, essas têm sempre prioridade.
+ */
+const DEMO_LABEL = 'cdrriyv';
+const DEMO_TOKEN =
+  'eyJhbGciOiJkaXIiLCJjdXJyZW5jeSI6IkVVUiIsImVuYyI6IkEyNTZHQ00iLCJpc0F1dGhvcml6ZWQiOmZhbHNlLCJsYWJlbCI6ImNkcnJpeXYiLCJsb2NhbGUiOiJwdCJ9..9UHhKLG5RIY30_8v.fD9-U2JjBy8V9A1bafWj4p4n1pBrMjyegurK7gmSxBLi-qjsIbeIMbjV9rJCSx-XkTSucLlJpBFKWikpwuVwMYnObQdxrgz0xFFRHVZywp1OFgH3ifVCvxW3pun0MgOv0dmsJKrQ9IhVR5Y3rNZ81XfBFCX0hXftCc3eLl6dh5YS2CGBs69gDDGBIh-mQIbxa-1vbVg-ejB9JparFEP_SphvO1PGPUxIfbcxkSSMRl1BymLSzEuwCIuFIAqbvZvKPvBtC_RFTdb0HWMZB6eEqMRT4Zh1O-6bfOpdWaX_qG12dQuF.5r8xhrWyJ8ggCQ19q0Rddg';
 
 export interface DatabetConfig {
   /** Endpoint GraphQL do sportsbook (odds, mercados, desportos). */
@@ -17,14 +24,19 @@ export interface DatabetConfig {
   currency: string;
   /** Base das imagens (logos de equipa/torneio). */
   cdnBase: string;
+  /** true quando são usadas as credenciais públicas do demo (sem variáveis próprias). */
+  demo: boolean;
 }
 
 export function databetConfig(): DatabetConfig {
+  const ownToken = env.DATABET_AUTH_TOKEN || env.DATABET_TOKEN || '';
+  const own = Boolean(ownToken && env.DATABET_LABEL);
   return {
     graphqlUrl: (env.DATABET_GRAPHQL_URL || 'https://sportsbook-gql.databet.cloud/graphql').replace(/\/$/, ''),
     widgetsUrl: (env.DATABET_WIDGETS_URL || 'https://widgets-gql.databet.cloud/graphql').replace(/\/$/, ''),
-    label: env.DATABET_LABEL || '',
-    token: env.DATABET_AUTH_TOKEN || env.DATABET_TOKEN || '',
+    label: own ? env.DATABET_LABEL! : DEMO_LABEL,
+    token: own ? ownToken : DEMO_TOKEN,
+    demo: !own,
     locale: env.DATABET_LOCALE || 'pt',
     currency: env.DATABET_CURRENCY || 'EUR',
     cdnBase: (env.DATABET_CDN_BASE || 'https://cdn.databet.cloud').replace(/\/$/, ''),
