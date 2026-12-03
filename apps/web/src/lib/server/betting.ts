@@ -1,7 +1,7 @@
 import { tx } from './db';
 import { InsufficientFunds, moveBalance } from './wallet';
 import type { UserRow } from './auth';
-import { checkLeg, feedHealthy } from './databet/feed';
+import { checkLeg } from './databet/feed';
 
 // Colocação de apostas. A odd vem do navegador; o servidor confirma-a lendo o feed da DATA.BET (a
 // mesma fonte que alimenta o quadro), por isso: limites de valor e de ganho, odd atual confirmada e
@@ -103,7 +103,8 @@ export async function placeBets(user: UserRow, kind: 'single' | 'multiple' | 'bu
   }
   // Ao vivo, como nas casas de apostas: o servidor espera LIVE_DELAY_MS e só então confirma — uma
   // seleção que entretanto ficou suspensa (lance perigoso, VAR, golo) é recusada.
-  if (legs.some((l) => l.startTime && l.startTime <= now) && feedHealthy('live')) {
+  // A espera não depende do feed: a confirmação lê o evento ao DATA.BET se o feed estiver parado.
+  if (legs.some((l) => l.startTime && l.startTime <= now)) {
     await new Promise((r) => setTimeout(r, LIVE_DELAY_MS));
   }
   // O servidor lê a odd atual ao feed da DATA.BET (não confia na do navegador). Odd mais baixa agora →
