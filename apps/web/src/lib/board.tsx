@@ -66,6 +66,8 @@ export interface BoardEvent {
   /** Retratos fornecidos pelo fornecedor (logótipos de equipa/jogador). */
   homePhoto?: string;
   awayPhoto?: string;
+  /** Emblema oficial da competição enviado pela DATA.BET. */
+  tournamentPhoto?: string;
   startTime: number | null;
   clock?: string;
   /** Relógio parado (intervalo, paragem)? */
