@@ -1,16 +1,10 @@
 // Configuração do provedor DATA.BET (sportsbook B2B). Um "label" identifica a marca/tenant e o token
 // autentica cada pedido (cabeçalho X-Auth-Token). Tudo pode ser trocado por variáveis de ambiente
-// (Railway) sem mexer no código: o token demo aqui é só para o repositório de demonstração.
+// (Railway) sem mexer no código. Não existe fallback para credenciais de demonstração.
 
 const env = process.env;
 
-/**
- * Token demo (label cdrriyv). É o JWE que o site demo usa; expira, por isso em produção deve vir de
- * DATABET_AUTH_TOKEN. O `locale`/`currency` viajam dentro do token, mas enviamos os pedidos no idioma
- * configurado abaixo para nomes de mercados/seleções.
- */
-const DEMO_TOKEN =
-  'eyJhbGciOiJkaXIiLCJjdXJyZW5jeSI6IkVVUiIsImVuYyI6IkEyNTZHQ00iLCJpc0F1dGhvcml6ZWQiOmZhbHNlLCJsYWJlbCI6ImNkcnJpeXYiLCJsb2NhbGUiOiJwdCJ9..9UHhKLG5RIY30_8v.fD9-U2JjBy8V9A1bafWj4p4n1pBrMjyegurK7gmSxBLi-qjsIbeIMbjV9rJCSx-XkTSucLlJpBFKWikpwuVwMYnObQdxrgz0xFFRHVZywp1OFgH3ifVCvxW3pun0MgOv0dmsJKrQ9IhVR5Y3rNZ81XfBFCX0hXftCc3eLl6dh5YS2CGBs69gDDGBIh-mQIbxa-1vbVg-ejB9JparFEP_SphvO1PGPUxIfbcxkSSMRl1BymLSzEuwCIuFIAqbvZvKPvBtC_RFTdb0HWMZB6eEqMRT4Zh1O-6bfOpdWaX_qG12dQuF.5r8xhrWyJ8ggCQ19q0Rddg';
+/** As credenciais reais são obrigatórias; não usar tokens demo como fallback em produção. */
 
 export interface DatabetConfig {
   /** Endpoint GraphQL do sportsbook (odds, mercados, desportos). */
@@ -29,8 +23,8 @@ export function databetConfig(): DatabetConfig {
   return {
     graphqlUrl: (env.DATABET_GRAPHQL_URL || 'https://sportsbook-gql.databet.cloud/graphql').replace(/\/$/, ''),
     widgetsUrl: (env.DATABET_WIDGETS_URL || 'https://widgets-gql.databet.cloud/graphql').replace(/\/$/, ''),
-    label: env.DATABET_LABEL || 'cdrriyv',
-    token: env.DATABET_AUTH_TOKEN || env.DATABET_TOKEN || DEMO_TOKEN,
+    label: env.DATABET_LABEL || '',
+    token: env.DATABET_AUTH_TOKEN || env.DATABET_TOKEN || '',
     locale: env.DATABET_LOCALE || 'pt',
     currency: env.DATABET_CURRENCY || 'EUR',
     cdnBase: (env.DATABET_CDN_BASE || 'https://cdn.databet.cloud').replace(/\/$/, ''),
@@ -58,4 +52,4 @@ export function logoUrl(path?: string | null): string | undefined {
 
 export const locale = () => databetConfig().locale;
 
-export const hasCredentials = () => Boolean(databetConfig().token);
+export const hasCredentials = () => Boolean(databetConfig().token && databetConfig().label);

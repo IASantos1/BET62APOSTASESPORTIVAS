@@ -16,11 +16,9 @@ import { SourceBadge } from '../../../../components/sports/SourceBadge';
 import { countryLabel } from '../../../../lib/sports/catalog';
 import { useSlip } from '../../../../stores/slip.store';
 import { cn } from '../../../../lib/utils';
-import { TrackerFrame } from '../../../../components/sports/TrackerFrame';
+import { DataBetWidget } from '../../../../components/sports/DataBetWidget';
 import { closeDecidedMarkets } from '../../../../lib/lifecycle';
 import { LiveClockText } from '../../../../lib/clock';
-import { useSportsTracker } from '../../../../components/sports/SportsTrackerContext';
-import { useSiteConfig } from '../../../../lib/site-config';
 
 // Nomes curados dos mercados mais comuns (ids canónicos do site). Têm prioridade sobre o nome do
 // provedor porque já estão em português e são mais descritivos ("Total de golos" vs "Total").
@@ -250,40 +248,29 @@ function StatBars({ rows }: { rows: { key: string; home: number; away: number }[
 
 type View = 'mercados' | 'tracker' | 'live' | 'estatisticas';
 
-/** Ligação de um widget do jogo (minicampo/transmissão), obtida no servidor a partir da DATA.BET. */
-function useWidget(id: string, what: 'genius' | 'stream', on: boolean) {
-  const [link, setLink] = React.useState<string | null>(null);
+/** JWT do evento para os componentes oficiais de widgets da DATA.BET. */
+function useWidgetToken(id: string, on: boolean) {
+  const [token, setToken] = React.useState<string | null>(null);
   React.useEffect(() => {
     if (!on) {
-      setLink(null);
+      setToken(null);
       return;
     }
-    let stop = false;
-    fetch(`/api/databet/widget?id=${encodeURIComponent(id)}&what=${what}`, { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (stop || !j) return;
-        // getStreamInfo devolve streams[] (não stream.url). Prioriza o idioma do site
-        // e depois a stream com maior prioridade, ignorando entradas sem URL.
-        const streams = Array.isArray(j.stream?.streams) ? j.stream.streams : [];
-        const selected = [...streams]
-          .filter((item) => item && typeof item.url === 'string' && item.url.trim())
-          .sort((a, b) => {
-            const localeA = a.locale === 'pt' ? 1 : 0;
-            const localeB = b.locale === 'pt' ? 1 : 0;
-            return localeB - localeA || (Number(b.priority) || 0) - (Number(a.priority) || 0);
-          })[0];
-        const value = what === 'genius'
-          ? j.link
-          : (selected?.url ?? j.stream?.link ?? j.stream?.url ?? j.stream?.streamUrl ?? null);
-        setLink(typeof value === 'string' && value.trim() ? value.trim() : null);
-      })
-      .catch(() => undefined);
-    return () => {
-      stop = true;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const response = await fetch(`/api/databet/widget?id=${encodeURIComponent(id)}&what=token`, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const result = (await response.json()) as { enabled?: boolean; token?: string | null };
+        if (!cancelled) setToken(result.enabled && typeof result.token === 'string' ? result.token : null);
+      } catch {
+        if (!cancelled) setToken(null);
+      }
     };
-  }, [id, what, on]);
-  return link;
+    void load();
+    return () => { cancelled = true; };
+  }, [id, on]);
+  return token;
 }
 
 function Inner({ id }: { id: string }) {
@@ -298,26 +285,9 @@ function Inner({ id }: { id: string }) {
   const live = boardLive || detail?.status === 'live';
   const picks = useSlip((s) => s.picks);
   const toggle = useSlip((s) => s.toggle);
-  const cfg = useSiteConfig();
-  const { setTracker } = useSportsTracker();
+  const widgetToken = useWidgetToken(id, live);
   const [cat, setCat] = React.useState('todos');
   const [view, setView] = React.useState<View>('mercados');
-  const [desktopTracker, setDesktopTracker] = React.useState(false);
-  const tracker = useWidget(id, 'genius', live);
-  const stream = useWidget(id, 'stream', live);
-  React.useEffect(() => {
-    const media = window.matchMedia('(min-width: 1280px)');
-    const update = () => setDesktopTracker(media.matches);
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-  React.useEffect(() => {
-    const active = view === 'tracker' && !!live && desktopTracker && !!tracker;
-    setTracker(active ? tracker : null, active);
-    return () => setTracker(null, false);
-  }, [desktopTracker, live, setTracker, tracker, view]);
-  const mobileTracker = view === 'tracker' && !!live && !desktopTracker;
 
   if (!e) return <EmptyPanel>{loading ? 'A carregar…' : 'Jogo não encontrado (pode já ter terminado).'}</EmptyPanel>;
 
@@ -337,7 +307,6 @@ function Inner({ id }: { id: string }) {
   const allMarkets: BoardMarkets = live && e.sport === 'futebol' ? closeDecidedMarkets(merged, e.raw?.score) : merged;
   const ev: BoardEvent = { ...e, markets: allMarkets };
   const markets = Object.entries(allMarkets).sort((a, b) => marketRank(a[0]) - marketRank(b[0]));
-  const stats = statRows(e.statistics);
   const counts = new Map<string, number>();
   for (const [m] of markets) counts.set(catOf(m, marketName(m)), (counts.get(catOf(m, marketName(m))) ?? 0) + 1);
   const activeCat = cat !== 'todos' && counts.has(cat) ? cat : 'todos';
@@ -352,30 +321,12 @@ function Inner({ id }: { id: string }) {
 
   return (
     <>
-      {mobileTracker && (
-        <div className="-mx-3 -mt-5 border-b border-bet62-border bg-bet62-bg sm:-mx-4 lg:mx-0 lg:mt-0 lg:overflow-hidden lg:rounded-2xl lg:border">
-          {tracker ? (
-            <TrackerFrame
-              src={tracker}
-              title="Minicampo do jogo"
-              mode="mobile"
-              widthPx={cfg?.trackerMobileWidthPx}
-              heightPx={cfg?.trackerMobileHeightPx}
-              scalePct={cfg?.trackerMobileScalePct}
-            />
-          ) : (
-            <p className="p-4 text-center text-sm text-white/60">Minicampo ainda não disponível para este jogo.</p>
-          )}
-        </div>
-      )}
-
       <Link href={live ? '/live' : '/desporto'} className="inline-flex items-center gap-2 text-sm text-white/60 hover:text-white">
         <ArrowLeft size={16} /> Voltar
       </Link>
 
       {/* Cabeçalho + mídia (minicampo/transmissão) juntos, para o minicampo aparecer colado ao placar. */}
       <div className="space-y-3">
-        {!mobileTracker && (
         <section className="match-glow rounded-2xl border border-bet62-border p-3 md:p-4">
           <p className="flex items-center justify-center gap-2 text-center text-[11px] font-semibold uppercase tracking-widest text-white/50">
             <LeagueLogo sport={e.sport} league={e.league} country={e.country} photoUrl={e.tournamentPhoto} />
@@ -408,21 +359,15 @@ function Inner({ id }: { id: string }) {
             </div>
           </div>
         </section>
+
+        {view === 'tracker' && (
+          widgetToken ? <DataBetWidget token={widgetToken} type="genius" geniusWidget="pitchTracker" className="overflow-hidden rounded-2xl border border-bet62-border bg-bet62-surface/50 p-2" />
+          : <EmptyPanel>Widget do minicampo indisponível. Confirma as credenciais DATA.BET e se o evento disponibiliza este widget.</EmptyPanel>
         )}
 
         {view === 'live' && (
-          stream ? (
-            <div className="overflow-hidden rounded-2xl border border-bet62-border bg-black/40">
-              <iframe src={stream} title="Transmissão do jogo" className="block aspect-video w-full" allow="fullscreen; autoplay; encrypted-media" allowFullScreen />
-            </div>
-          ) : (
-            <div className="grid aspect-video place-items-center rounded-2xl border border-bet62-border bg-black/40 p-6 text-center text-sm text-white/60">
-              <div>
-                <MonitorPlay size={32} className="mx-auto mb-2 text-white/40" />
-                Transmissão ao vivo indisponível para este jogo.
-              </div>
-            </div>
-          )
+          widgetToken ? <DataBetWidget token={widgetToken} type="stream" className="overflow-hidden rounded-2xl border border-bet62-border bg-black/40 p-2" />
+          : <div className="grid aspect-video place-items-center rounded-2xl border border-bet62-border bg-black/40 p-6 text-center text-sm text-white/60"><div><MonitorPlay size={32} className="mx-auto mb-2 text-white/40" />Transmissão indisponível. Confirma as credenciais e a disponibilidade para este jogo.</div></div>
         )}
       </div>
 
@@ -449,14 +394,10 @@ function Inner({ id }: { id: string }) {
           <button onClick={() => setView('mercados')} className="text-sm text-white/60 hover:text-white">
             ‹ Voltar aos mercados
           </button>
-          {stats.length > 0 ? (
-            <div className="rounded-2xl border border-bet62-border bg-bet62-surface/50 p-4">
-              <h3 className="mb-3 text-sm font-extrabold uppercase tracking-wide text-white/60">{live ? 'Ao vivo' : 'Jogo'}</h3>
-              <StatBars rows={stats} />
-              {e.periods && e.periods.length > 0 && <p className="mt-3 text-center text-xs text-white/45">Parciais: {e.periods.map((p) => `${p.home_score}-${p.away_score}`).join(' · ')}</p>}
-            </div>
+          {widgetToken ? (
+            <DataBetWidget token={widgetToken} type="genius" geniusWidget="teamStats" className="overflow-hidden rounded-2xl border border-bet62-border bg-bet62-surface/50 p-3" />
           ) : (
-            <EmptyPanel>{live ? 'A DATA.BET ainda não devolveu estatísticas para este evento.' : 'Sem estatísticas disponíveis para este jogo neste momento.'}</EmptyPanel>
+            <EmptyPanel>Estatísticas indisponíveis. Confirma as credenciais DATA.BET e se existem dados para este evento.</EmptyPanel>
           )}
         </section>
       )}
