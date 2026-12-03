@@ -90,23 +90,36 @@ const initials = (name: string) =>
 const LOGO_SPORTS = new Set(['futebol', 'basquetebol', 'hoquei', 'futamericano', 'basebol', 'voleibol', 'andebol', 'raguebi']);
 
 export function TeamLogo({ sport, name, league, photoUrl, size = 28, className }: { sport: string; name: string; league?: number | null; photoUrl?: string | null; size?: number; className?: string }) {
-  // No ténis, usar retrato apenas quando o próprio fornecedor o envia no evento.
-  const src = sport === 'tenis'
-    ? (photoUrl || null)
-    : LOGO_SPORTS.has(sport)
-      ? `/api/logo/team?s=${encodeURIComponent(sport)}&n=${encodeURIComponent(name)}${league ? `&l=${league}` : ''}`
-      : null;
-  const [failed, setFailed] = React.useState(false);
+  // O fornecedor (DATA.BET) envia o emblema em `logoPath` (mapeado para photoUrl) em todos os
+  // desportos. Usa-se primeiro esse; só se faltar é que se recorre à API-Football e, em último
+  // caso, às iniciais.
+  const fallbackApi = LOGO_SPORTS.has(sport)
+    ? `/api/logo/team?s=${encodeURIComponent(sport)}&n=${encodeURIComponent(name)}${league ? `&l=${league}` : ''}`
+    : null;
+  const [failedProvider, setFailedProvider] = React.useState(false);
+  const [failedApi, setFailedApi] = React.useState(false);
   // Um erro transitório (quota, timeout ou cold start) não deve condenar o emblema
-  // durante toda a sessão. Volta a tentar periodicamente e quando o nome muda.
+  // durante toda a sessão. Volta a tentar periodicamente e quando o URL muda.
   React.useEffect(() => {
-    setFailed(false);
-    if (!src) return;
-    const retry = window.setInterval(() => setFailed(false), 60_000);
+    setFailedProvider(false);
+    setFailedApi(false);
+  }, [photoUrl, fallbackApi]);
+  React.useEffect(() => {
+    const retry = window.setInterval(() => {
+      setFailedProvider(false);
+      setFailedApi(false);
+    }, 60_000);
     return () => window.clearInterval(retry);
-  }, [src]);
+  }, []);
+
+  const src = photoUrl && !failedProvider
+    ? photoUrl
+    : fallbackApi && !failedApi
+      ? fallbackApi
+      : null;
+
   const box = { width: size, height: size };
-  if (!src || failed) {
+  if (!src) {
     return (
       <span
         style={box}
@@ -126,7 +139,8 @@ export function TeamLogo({ sport, name, league, photoUrl, size = 28, className }
       height={size}
       style={box}
       onError={() => {
-        setFailed(true);
+        if (src === photoUrl) setFailedProvider(true);
+        else setFailedApi(true);
       }}
       className={cn('shrink-0 object-contain', className)}
     />
