@@ -277,10 +277,13 @@ function useWidget(id: string, what: 'genius' | 'stream', on: boolean) {
 function Inner({ id }: { id: string }) {
   const { events, loading } = useBoard();
   const boardEvent = events.find((x) => x.id === id);
-  const live = boardEvent?.status === 'live';
+  const boardLive = boardEvent?.status === 'live';
   // O feed da lista só traz os mercados principais; a página lê o jogo completo ao servidor.
-  const detail = useDatabetEvent(id, live);
+  const detail = useDatabetEvent(id, boardLive);
   const e = detail ?? boardEvent;
+  // A rota também pode ser aberta diretamente, antes de o quadro carregar. Nesse caso, o
+  // detalhe completo é a segunda fonte para reconhecer uma partida que já está ao vivo.
+  const live = boardLive || detail?.status === 'live';
   const picks = useSlip((s) => s.picks);
   const toggle = useSlip((s) => s.toggle);
   const cfg = useSiteConfig();
@@ -363,7 +366,7 @@ function Inner({ id }: { id: string }) {
         {!mobileTracker && (
         <section className="match-glow rounded-2xl border border-bet62-border p-3 md:p-4">
           <p className="flex items-center justify-center gap-2 text-center text-[11px] font-semibold uppercase tracking-widest text-white/50">
-            <LeagueLogo sport={e.sport} league={e.league} country={e.country} />
+            <LeagueLogo sport={e.sport} league={e.league} country={e.country} photoUrl={e.tournamentPhoto} />
             {countryLabel(e.country)} · {e.league}
             <SourceBadge />
           </p>
