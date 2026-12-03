@@ -19,7 +19,6 @@ import { cn } from '../../../../lib/utils';
 import { DataBetWidget } from '../../../../components/sports/DataBetWidget';
 import { closeDecidedMarkets } from '../../../../lib/lifecycle';
 import { LiveClockText } from '../../../../lib/clock';
-import { useSiteConfig } from '../../../../lib/site-config';
 
 // Nomes curados dos mercados mais comuns (ids canónicos do site). Têm prioridade sobre o nome do
 // provedor porque já estão em português e são mais descritivos ("Total de golos" vs "Total").
