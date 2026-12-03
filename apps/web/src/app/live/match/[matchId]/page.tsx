@@ -263,8 +263,20 @@ function useWidget(id: string, what: 'genius' | 'stream', on: boolean) {
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (stop || !j) return;
-        const value = what === 'genius' ? j.link : (j.stream?.link ?? j.stream?.url ?? j.stream?.streamUrl ?? null);
-        setLink(typeof value === 'string' && value ? value : null);
+        // getStreamInfo devolve streams[] (não stream.url). Prioriza o idioma do site
+        // e depois a stream com maior prioridade, ignorando entradas sem URL.
+        const streams = Array.isArray(j.stream?.streams) ? j.stream.streams : [];
+        const selected = [...streams]
+          .filter((item) => item && typeof item.url === 'string' && item.url.trim())
+          .sort((a, b) => {
+            const localeA = a.locale === 'pt' ? 1 : 0;
+            const localeB = b.locale === 'pt' ? 1 : 0;
+            return localeB - localeA || (Number(b.priority) || 0) - (Number(a.priority) || 0);
+          })[0];
+        const value = what === 'genius'
+          ? j.link
+          : (selected?.url ?? j.stream?.link ?? j.stream?.url ?? j.stream?.streamUrl ?? null);
+        setLink(typeof value === 'string' && value.trim() ? value.trim() : null);
       })
       .catch(() => undefined);
     return () => {

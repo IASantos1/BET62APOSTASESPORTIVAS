@@ -99,7 +99,9 @@ export async function streamInfo(id: string): Promise<DatabetStreamInfo | null> 
 export async function geniusWidget(id: string, layout = 'FULL_SCREEN', theme = 'DARK'): Promise<string | null> {
   const token = await widgetToken(id);
   if (!token) return null;
-  const data = await widgetsSafe<{ getGeniusWidget: { link: string } }>(QUERY_GENIUS_WIDGET, { id, theme, layout, widget: null }, token);
+  // Pedir explicitamente o widget de campo; null deixa o fornecedor escolher um widget
+  // por omissão e pode devolver uma ligação vazia para eventos com vários widgets disponíveis.
+  const data = await widgetsSafe<{ getGeniusWidget: { link: string } }>(QUERY_GENIUS_WIDGET, { id, theme, layout, widget: 'PITCH_TRACKER' }, token);
   return data?.getGeniusWidget?.link ?? null;
 }
 
