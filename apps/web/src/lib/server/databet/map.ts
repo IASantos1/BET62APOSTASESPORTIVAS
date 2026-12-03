@@ -48,6 +48,7 @@ export interface DatabetBoardEvent {
   away: string;
   homePhoto?: string;
   awayPhoto?: string;
+  tournamentPhoto?: string;
   startTime: number | null;
   clock?: string;
   clockStopped?: boolean;
@@ -122,6 +123,7 @@ export function toBoardEvent(ev: DatabetSportEvent): DatabetBoardEvent | null {
     away: away.name,
     homePhoto: logoUrl(home.logoPath),
     awayPhoto: logoUrl(away.logoPath),
+    tournamentPhoto: logoUrl(f.tournament?.logoPath),
     startTime,
     score: live ? score : undefined,
     markets: mapped.markets,

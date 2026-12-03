@@ -217,7 +217,7 @@ export function CompetitionGroups({ events, limit = Infinity }: { events: BoardE
               className="flex items-center justify-between gap-2 border-b border-bet62-border bg-bet62-surface-2 px-3.5 py-2.5 text-[11px] font-extrabold text-white/75 hover:text-white"
             >
               <span className="flex min-w-0 items-center gap-2">
-                <LeagueLogo sport={e.sport} league={e.league} country={e.country} />
+                <LeagueLogo sport={e.sport} league={e.league} country={e.country} photoUrl={e.tournamentPhoto} />
                 <span className="truncate">{countryLabel(e.country)} · {e.league}</span>
               </span>
               <span>{list.length}</span>

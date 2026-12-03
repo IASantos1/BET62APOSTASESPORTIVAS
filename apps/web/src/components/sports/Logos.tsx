@@ -57,22 +57,38 @@ const broken = new Set<string>();
 // acima dela, como no outro projeto (img.cut-sponsor).
 const SPONSOR_CUT = new Set([94]);
 
-export function LeagueLogo({ sport, league, country, className }: { sport: string; league: string; country: string; className?: string }) {
-  const url = leagueLogoUrl(sport, league, country);
+export function LeagueLogo({ sport, league, country, photoUrl, className }: { sport: string; league: string; country: string; photoUrl?: string | null; className?: string }) {
+  const fallbackUrl = leagueLogoUrl(sport, league, country);
   const cut = SPONSOR_CUT.has(leagueApiId(sport, league, country) ?? -1);
-  const [failed, setFailed] = React.useState(false);
-  if (!url || failed || broken.has(url)) return <Flag country={country} className={className} />;
+  const [failedProvider, setFailedProvider] = React.useState(false);
+  const [failedFallback, setFailedFallback] = React.useState(false);
+
+  React.useEffect(() => {
+    setFailedProvider(false);
+    setFailedFallback(false);
+  }, [photoUrl, fallbackUrl]);
+
+  const src = photoUrl && !failedProvider
+    ? photoUrl
+    : fallbackUrl && !failedFallback && !broken.has(fallbackUrl)
+      ? fallbackUrl
+      : null;
+
+  if (!src) return <Flag country={country} className={className} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={url}
+      src={src}
       alt=""
       loading="lazy"
       onError={() => {
-        broken.add(url);
-        setFailed(true);
+        if (src === photoUrl) setFailedProvider(true);
+        else {
+          if (fallbackUrl) broken.add(fallbackUrl);
+          setFailedFallback(true);
+        }
       }}
-      className={cn('h-5 w-5 shrink-0 object-contain', cut && 'cut-sponsor', className)}
+      className={cn('h-5 w-5 shrink-0 object-contain', src === fallbackUrl && cut && 'cut-sponsor', className)}
     />
   );
 }
