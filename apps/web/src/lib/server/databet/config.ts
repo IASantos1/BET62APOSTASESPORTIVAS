@@ -49,6 +49,8 @@ export function brandedUrl(c = databetConfig()) {
 export function logoUrl(path?: string | null): string | undefined {
   const clean = String(path ?? '').trim();
   if (!clean) return undefined;
+  // Alguns tenants já devolvem o URL absoluto; não o prefixar novamente.
+  if (/^https?:\/\//i.test(clean)) return clean;
   const rel = clean.replace(/^cdn\//, '').replace(/^\/+/, '');
   if (!rel) return undefined;
   return `${databetConfig().cdnBase}/${rel}`;
