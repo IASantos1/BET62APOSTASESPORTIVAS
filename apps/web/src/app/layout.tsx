@@ -1,16 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
 import Providers from '../providers/Providers';
 import '../styles/theme.css';
 import { themeScript } from '../lib/theme';
-
-// A letra do repositório bet: Inter em todo o site (os números com algarismos da mesma largura).
-const inter = Inter({
-  subsets: ['latin', 'latin-ext'],
-  weight: ['400', '500', '600', '700', '800', '900'],
-  variable: '--font-space',
-  display: 'swap',
-});
 
 export const metadata: Metadata = {
   title: {
@@ -95,8 +86,6 @@ export const viewport: Viewport = {
   colorScheme: 'dark light',
 };
 
-const fontVars = inter.variable;
-
 export default function RootLayout({
   children,
 }: {
@@ -105,14 +94,15 @@ export default function RootLayout({
   return (
     <html
       lang="pt"
-      className={`dark ${fontVars}`}
+      className="dark"
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <style
           dangerouslySetInnerHTML={{
-            __html: `:root{--font-space:${inter.style.fontFamily},ui-sans-serif,system-ui;--font-mono:${inter.style.fontFamily},ui-sans-serif,system-ui;}`,
+            // Fontes do sistema evitam downloads do Google Fonts durante o build do Docker.
+            __html: ':root{--font-space:Inter,ui-sans-serif,system-ui,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;}',
           }}
         />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
