@@ -75,8 +75,11 @@ export async function syncFeed(feed: DatabetFeed) {
       if (!page.sportEvents?.length) break;
       offset += page.sportEvents.length;
     }
-    if (ok) s.store = store;
-    s.okAt = Date.now();
+    // Só uma leitura completa conta como boa: uma falha não pode marcar o feed como saudável.
+    if (ok) {
+      s.store = store;
+      s.okAt = Date.now();
+    }
     s.error = ok ? null : 'leitura incompleta';
   } catch (e) {
     s.error = (e as Error).message;
