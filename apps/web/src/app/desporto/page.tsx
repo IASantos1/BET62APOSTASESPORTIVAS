@@ -1,11 +1,17 @@
 'use client';
 
-import { Header } from '../../components/layout/Header';
-import { Footer } from '../../components/layout/Footer';
-import { NativeSportsbook } from '../../components/sports/NativeSportsbook';
+import { EventListPage } from '../../components/sports/EventListPage';
+
+const all = () => true;
 
 export default function SportsPage() {
   return (
-    <div className="min-h-screen bg-bet62-bg"><Header /><NativeSportsbook /><Footer /></div>
+    <EventListPage
+      title="Desporto"
+      filter={all}
+      basePath="/desporto"
+      emptyText="Sem eventos disponíveis de momento."
+      showLeagues
+    />
   );
 }
