@@ -1,15 +1,15 @@
 'use client';
 
-// Configuração do site escolhida no admin (dimensões do minicampo).
+// Configuração do site escolhida no admin (dimensões do minicampo e das estatísticas).
 import * as React from 'react';
 
 export interface SiteConfig {
-  trackerMobileWidthPx?: number | null;
-  trackerMobileHeightPx?: number | null;
+  /** Largura da coluna do boletim no PC com o minicampo (px). */
   trackerDesktopWidthPx?: number | null;
-  trackerDesktopHeightPx?: number | null;
-  trackerMobileScalePct?: number | null;
-  trackerDesktopScalePct?: number | null;
+  /** Alturas em px; null = automática. */
+  pitchDesktopHeightPx?: number | null;
+  pitchMobileHeightPx?: number | null;
+  statsHeightPx?: number | null;
 }
 
 let cached: Promise<SiteConfig> | null = null;

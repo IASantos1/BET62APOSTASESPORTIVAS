@@ -37,10 +37,10 @@ export function useWidgetInfo(id: string, on: boolean): WidgetInfo | null {
   return info;
 }
 
-/** Altura do iframe para a largura disponível: o campo cresce com a largura, as estatísticas têm altura fixa. */
-const heightFor = (kind: GeniusKind, w: number) => (kind === 'PITCH_TRACKER' ? Math.round(Math.min(620, Math.max(260, w * 0.62 + 90))) : 520);
+/** Altura automática para a largura disponível: o campo cresce com a largura, as estatísticas têm altura fixa. */
+export const autoHeight = (kind: GeniusKind, w: number) => (kind === 'PITCH_TRACKER' ? Math.round(Math.min(620, Math.max(260, w * 0.62 + 90))) : 520);
 
-export function GeniusFrame({ id, kind, className }: { id: string; kind: GeniusKind; className?: string }) {
+export function GeniusFrame({ id, kind, className, heightPx }: { id: string; kind: GeniusKind; className?: string; /** Altura escolhida no admin; null/undefined = automática. */ heightPx?: number | null }) {
   const [link, setLink] = React.useState<string | null | undefined>(undefined);
   const box = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(0);
@@ -73,7 +73,7 @@ export function GeniusFrame({ id, kind, className }: { id: string; kind: GeniusK
           src={link}
           title={kind === 'PITCH_TRACKER' ? 'Minicampo do jogo' : 'Estatísticas do jogo'}
           className="block w-full border-0"
-          style={{ height: heightFor(kind, width) }}
+          style={{ height: heightPx || autoHeight(kind, width) }}
           allow="fullscreen"
         />
       )}
