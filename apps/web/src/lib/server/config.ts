@@ -13,6 +13,10 @@ export interface SiteConfig {
   pitchMobileHeightPx?: number | null;
   /** Altura das estatísticas Genius no separador Estatísticas (px); null = 520. */
   statsHeightPx?: number | null;
+  /** Modo percentagem do minicampo: zoom do campo (%), altura visível (% cortado em baixo) e corte em cima (%). */
+  pitchScalePct?: number | null;
+  pitchVisiblePct?: number | null;
+  pitchCropTopPct?: number | null;
 }
 
 export const CONFIG_LIMITS = {
@@ -20,6 +24,9 @@ export const CONFIG_LIMITS = {
   pitchDesktopHeightPx: [160, 900],
   pitchMobileHeightPx: [160, 900],
   statsHeightPx: [200, 1400],
+  pitchScalePct: [50, 200],
+  pitchVisiblePct: [30, 100],
+  pitchCropTopPct: [0, 60],
 } as const satisfies Record<keyof SiteConfig, readonly [number, number]>;
 
 const KEYS = Object.keys(CONFIG_LIMITS) as (keyof SiteConfig)[];
