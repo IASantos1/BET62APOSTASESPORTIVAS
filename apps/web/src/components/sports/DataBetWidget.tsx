@@ -2,7 +2,9 @@
 
 import * as React from 'react';
 
-type WidgetType = 'genius' | 'stream';
+// Tipos aceites pelo <databet-widget>: genius, stream, scoreboard, basic_scoreboard, pitch_tracker,
+// games_statistics, h2h, teams_statistics, timeline, multi — ou vários separados por vírgulas.
+type WidgetType = string;
 type GeniusWidget = 'pitchTracker' | 'teamStats';
 
 let bootstrapPromise: Promise<void> | null = null;

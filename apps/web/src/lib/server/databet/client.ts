@@ -1,5 +1,5 @@
 // Cliente GraphQL do DATA.BET. O sportsbook autentica por X-Auth-Token; os widgets aceitam o JWT
-// devolvido por widgetToken(sportEventId). Nunca expor o token ao navegador: tudo passa pelo servidor.
+// devolvido por widgetToken(sportEventId) em Authorization: Bearer. Nunca expor o token ao navegador: tudo passa pelo servidor.
 import { brandedUrl, databetConfig } from './config';
 
 export class DatabetError extends Error {
@@ -15,13 +15,13 @@ interface GqlResult<T> {
   errors?: { message: string }[];
 }
 
-async function post<T>(url: string, token: string, query: string, variables: Record<string, unknown>, timeoutMs: number): Promise<T> {
+async function post<T>(url: string, auth: Record<string, string>, query: string, variables: Record<string, unknown>, timeoutMs: number): Promise<T> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json', 'X-Auth-Token': token },
+      headers: { 'content-type': 'application/json', accept: 'application/json', ...auth },
       body: JSON.stringify({ query, variables }),
       cache: 'no-store',
       signal: ctl.signal,
@@ -48,14 +48,17 @@ async function post<T>(url: string, token: string, query: string, variables: Rec
 /** Query ao sportsbook (odds, desportos, mercados). */
 export function sportsbook<T>(query: string, variables: Record<string, unknown> = {}, timeoutMs = 12_000): Promise<T> {
   const c = databetConfig();
-  return post<T>(brandedUrl(c), c.token, query, variables, timeoutMs);
+  return post<T>(brandedUrl(c), { 'X-Auth-Token': c.token }, query, variables, timeoutMs);
 }
 
-/** Query ao serviço de widgets, autenticado com o JWT por evento. */
+/** Query ao serviço de widgets, autenticado com o JWT por evento (Authorization: Bearer, como o script oficial). */
 export function widgets<T>(query: string, variables: Record<string, unknown> = {}, widgetToken = '', timeoutMs = 12_000): Promise<T> {
   const c = databetConfig();
-  return post<T>(c.widgetsUrl, widgetToken, query, variables, timeoutMs);
+  return post<T>(c.widgetsUrl, { Authorization: `Bearer ${widgetToken}` }, query, variables, timeoutMs);
 }
+
+/** O serviço de widgets usa o ID do jogo sem o prefixo do sportsbook ("10:<uuid>" → "<uuid>"). */
+export const widgetEventId = (id: string) => id.replace(/^\d+:/, '');
 
 /** Igual a `widgets`, mas sem lançar quando o conteúdo está bloqueado (403) — devolve null. */
 export async function widgetsSafe<T>(query: string, variables: Record<string, unknown>, widgetToken: string, timeoutMs = 12_000): Promise<T | null> {

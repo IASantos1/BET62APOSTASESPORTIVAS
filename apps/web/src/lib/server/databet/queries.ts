@@ -66,16 +66,21 @@ query Categorizer($matchStatuses:[SportEventStatus!], $sportSlugs:[String!], $ca
   }
 }`;
 
-/** Informação dos widgets disponíveis para o evento (autenticado pelo widgetToken). */
+/** Widgets disponíveis para o evento (autenticado pelo widgetToken). featureFlags é uma união: pedi-la sem fragmentos é recusado. */
 export const QUERY_EVENT_INFO = `
-query GetEventInfo { GetEventInfo { id sport widgets { type } featureFlags { name value } } }`;
+query GetEventInfo {
+  GetEventInfo {
+    id sport
+    widgets { type features { ... on GeniusFeatures { widgets layouts themes } } }
+  }
+}`;
 
 /** Transmissão do evento (autenticado pelo widgetToken). */
 export const QUERY_STREAM_INFO = `
 query GetStreamInfo($id:String!, $locale:String!) {
   getStreamInfo(id:$id, locale:$locale) {
     paywallStepRequired blocked
-    streams { id locale priority type url allowFullscreen }
+    streams { id locale priority type link allowFullscreen }
   }
 }`;
 

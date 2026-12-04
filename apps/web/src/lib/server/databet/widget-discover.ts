@@ -3,7 +3,7 @@
 // aceita para cada jogo: token do evento, widgets disponíveis, transmissão, ligações Genius e o
 // esquema GraphQL (introspeção) dos dois serviços, filtrado pelo que interessa aos widgets.
 import { databetConfig, brandedUrl } from './config';
-import { sportsbook, widgets } from './client';
+import { sportsbook, widgetEventId, widgets } from './client';
 import { QUERY_EVENT_INFO, QUERY_EVENT_LIST, QUERY_GENIUS_WIDGET, QUERY_STREAM_INFO, QUERY_WIDGET_TOKEN } from './queries';
 import type { DatabetSportEvent, DatabetSportEventList } from './types';
 
@@ -79,7 +79,7 @@ async function introspect(run: () => Promise<unknown>) {
 }
 
 // Valores a experimentar no getGeniusWidget. Os do esquema (se a introspeção responder) entram também.
-const GENIUS_WIDGETS = ['PITCH_TRACKER', 'TEAM_STATS', 'MATCH_STATS', 'STATISTICS', 'H2H', 'LINEUPS', 'TIMELINE'];
+const GENIUS_WIDGETS = ['PITCH_TRACKER', 'TEAM_STATS', 'LINEUPS', 'PLAY_BY_PLAY'];
 
 /** Todos os passos para um jogo. */
 export async function discoverWidgets(id: string) {
@@ -107,17 +107,16 @@ export async function discoverWidgets(id: string) {
 
   if (token) {
     steps.push(await step('widgets · GetEventInfo', () => widgets(QUERY_EVENT_INFO, {}, token)));
-    steps.push(await step('widgets · GetEventInfo (com features)', () => widgets(`query { GetEventInfo { id sport widgets { type features { type value } } featureFlags { name value } } }`, {}, token)));
-    steps.push(await step('widgets · getStreamInfo (pt)', () => widgets(QUERY_STREAM_INFO, { id, locale: 'pt' }, token)));
-    steps.push(await step('widgets · getStreamInfo (en)', () => widgets(QUERY_STREAM_INFO, { id, locale: 'en' }, token)));
+    steps.push(await step('widgets · getStreamInfo (pt)', () => widgets(QUERY_STREAM_INFO, { id: widgetEventId(id), locale: 'pt' }, token)));
+    steps.push(await step('widgets · getStreamInfo (en)', () => widgets(QUERY_STREAM_INFO, { id: widgetEventId(id), locale: 'en' }, token)));
     const enums = schema.ok ? (schema.data as { enums: Record<string, string[]> }).enums : {};
     const kinds = Array.from(new Set([...(enums.GeniusWidgetType ?? []), ...GENIUS_WIDGETS]));
-    const layouts = enums.GeniusLayoutType?.length ? enums.GeniusLayoutType : ['FULL_SCREEN'];
+    const layouts = ['STANDALONE', ...(enums.GeniusLayoutType ?? []).filter((l) => l !== 'STANDALONE')];
     for (const widget of kinds) {
-      steps.push(await step(`widgets · getGeniusWidget(${widget}, ${layouts[0]}, DARK)`, () => widgets(QUERY_GENIUS_WIDGET, { id, theme: 'DARK', layout: layouts[0], widget }, token)));
+      steps.push(await step(`widgets · getGeniusWidget(${widget}, ${layouts[0]}, DARK)`, () => widgets(QUERY_GENIUS_WIDGET, { id: widgetEventId(id), theme: 'DARK', layout: layouts[0], widget }, token)));
     }
     for (const layout of layouts.slice(1)) {
-      steps.push(await step(`widgets · getGeniusWidget(PITCH_TRACKER, ${layout}, DARK)`, () => widgets(QUERY_GENIUS_WIDGET, { id, theme: 'DARK', layout, widget: 'PITCH_TRACKER' }, token)));
+      steps.push(await step(`widgets · getGeniusWidget(PITCH_TRACKER, ${layout}, DARK)`, () => widgets(QUERY_GENIUS_WIDGET, { id: widgetEventId(id), theme: 'DARK', layout, widget: 'PITCH_TRACKER' }, token)));
     }
   }
 
@@ -141,7 +140,8 @@ export interface ScanRow {
   widgets: string[] | null;
   streams: number | null;
   blocked: boolean | null;
-  paywall: boolean | null;
+  /** Passo pedido antes do vídeo (ex.: LOGIN). */
+  paywall: string | null;
   /** getGeniusWidget(PITCH_TRACKER) devolveu ligação. */
   pitch: boolean | null;
   error?: string;
@@ -164,14 +164,14 @@ async function scanOne(ev: { id: string; title: string; sport: string | null; av
     () => widgets<{ GetEventInfo: { widgets?: { type: string }[] | null } }>(QUERY_EVENT_INFO, {}, token)
       .then((d) => { row.widgets = (d.GetEventInfo?.widgets ?? []).map((w) => w.type); })
       .catch((e) => { errs.push(`info: ${short(e)}`); }),
-    () => widgets<{ getStreamInfo: { blocked?: boolean; paywallStepRequired?: boolean; streams?: unknown[] | null } | null }>(QUERY_STREAM_INFO, { id: ev.id, locale: 'pt' }, token)
+    () => widgets<{ getStreamInfo: { blocked?: boolean; paywallStepRequired?: string | null; streams?: unknown[] | null } | null }>(QUERY_STREAM_INFO, { id: widgetEventId(ev.id), locale: 'pt' }, token)
       .then((d) => {
         row.streams = d.getStreamInfo?.streams?.length ?? 0;
         row.blocked = d.getStreamInfo?.blocked ?? null;
         row.paywall = d.getStreamInfo?.paywallStepRequired ?? null;
       })
       .catch((e) => { errs.push(`stream: ${short(e)}`); }),
-    () => widgets<{ getGeniusWidget: { link?: string | null } | null }>(QUERY_GENIUS_WIDGET, { id: ev.id, theme: 'DARK', layout: 'FULL_SCREEN', widget: 'PITCH_TRACKER' }, token)
+    () => widgets<{ getGeniusWidget: { link?: string | null } | null }>(QUERY_GENIUS_WIDGET, { id: widgetEventId(ev.id), theme: 'DARK', layout: 'STANDALONE', widget: 'PITCH_TRACKER' }, token)
       .then((d) => { row.pitch = Boolean(d.getGeniusWidget?.link); })
       .catch((e) => { errs.push(`genius: ${short(e)}`); }),
   ]) {

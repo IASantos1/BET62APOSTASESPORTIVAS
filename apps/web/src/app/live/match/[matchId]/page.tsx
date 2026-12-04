@@ -18,6 +18,7 @@ import { countryLabel } from '../../../../lib/sports/catalog';
 import { useSlip } from '../../../../stores/slip.store';
 import { cn } from '../../../../lib/utils';
 import { DataBetWidget } from '../../../../components/sports/DataBetWidget';
+import { GeniusFrame, useWidgetInfo } from '../../../../components/sports/GeniusFrame';
 import { closeDecidedMarkets } from '../../../../lib/lifecycle';
 import { LiveClockText } from '../../../../lib/clock';
 
@@ -299,18 +300,33 @@ function Inner({ id }: { id: string }) {
   const live = boardLive || detail?.status === 'live';
   const picks = useSlip((s) => s.picks);
   const toggle = useSlip((s) => s.toggle);
-  const widgetToken = useWidgetToken(id, live);
+  // Pedidos também antes do jogo: as estatísticas e o confronto direto servem no pré-jogo.
+  const widgetToken = useWidgetToken(id, Boolean(e));
+  const widgetInfo = useWidgetInfo(id, Boolean(e));
   const [cat, setCat] = React.useState('todos');
   const [view, setView] = React.useState<View>('mercados');
+  // Minicampo: Genius (futebol, ténis, basquetebol…) num iframe; nos eSports o minicampo próprio do
+  // DATA.BET; sem nenhum dos dois, o placar do DATA.BET.
+  const has = (t: string) => Boolean(widgetInfo?.types.includes(t));
+  const geniusPitch = has('GENIUS') && Boolean(widgetInfo?.genius.includes('PITCH_TRACKER'));
+  const geniusStats = has('GENIUS') && Boolean(widgetInfo?.genius.includes('TEAM_STATS'));
+  const nativeStats = ['GAMES_STATISTICS', 'H2H_STATISTICS', 'TEAMS_STATISTICS'].filter(has);
+  const trackerNode = React.useMemo<React.ReactNode>(() => {
+    if (geniusPitch) return <GeniusFrame key={`g${id}`} id={id} kind="PITCH_TRACKER" />;
+    if (!widgetToken) return null;
+    if (widgetInfo?.types.includes('PITCH_TRACKER')) return <DataBetWidget key={`p${id}`} token={widgetToken} type="pitch_tracker" className="p-1" />;
+    const board = ['SCOREBOARD', 'BASIC_SCOREBOARD'].filter((t) => widgetInfo?.types.includes(t)).map((t) => t.toLowerCase());
+    return board.length ? <DataBetWidget key={`s${id}`} token={widgetToken} type={board.join(',')} className="p-1" /> : null;
+  }, [geniusPitch, id, widgetToken, widgetInfo]);
   // PC (coluna do boletim visível, xl): o minicampo fica ao lado do boletim e sai das abas da página,
   // para não haver dois minicampos do mesmo jogo.
   const desktop = useMedia('(min-width: 1280px)');
-  const sideTracker = desktop && Boolean(widgetToken);
+  const sideTracker = desktop && Boolean(trackerNode);
   const { setTracker } = useSportsTracker();
   React.useEffect(() => {
-    setTracker(sideTracker ? widgetToken : null, sideTracker);
+    setTracker(sideTracker ? trackerNode : null, sideTracker);
     return () => setTracker(null, false);
-  }, [sideTracker, widgetToken, setTracker]);
+  }, [sideTracker, trackerNode, setTracker]);
   React.useEffect(() => {
     if (sideTracker) setView((v) => (v === 'tracker' ? 'mercados' : v));
   }, [sideTracker]);
@@ -387,8 +403,8 @@ function Inner({ id }: { id: string }) {
         </section>
 
         {view === 'tracker' && (
-          widgetToken ? <DataBetWidget token={widgetToken} type="genius" geniusWidget="pitchTracker" className="overflow-hidden rounded-2xl border border-bet62-border bg-bet62-surface/50 p-2" />
-          : <EmptyPanel>Widget do minicampo indisponível. Confirma as credenciais DATA.BET e se o evento disponibiliza este widget.</EmptyPanel>
+          trackerNode ? <div className="overflow-hidden rounded-2xl border border-bet62-border bg-bet62-surface/50">{trackerNode}</div>
+          : <EmptyPanel>{widgetInfo ? 'O DATA.BET não tem minicampo para este jogo.' : 'A carregar o minicampo…'}</EmptyPanel>
         )}
 
         {view === 'live' && (
@@ -420,10 +436,17 @@ function Inner({ id }: { id: string }) {
           <button onClick={() => setView('mercados')} className="text-sm text-white/60 hover:text-white">
             ‹ Voltar aos mercados
           </button>
-          {widgetToken ? (
-            <DataBetWidget token={widgetToken} type="genius" geniusWidget="teamStats" className="overflow-hidden rounded-2xl border border-bet62-border bg-bet62-surface/50 p-3" />
-          ) : (
-            <EmptyPanel>Estatísticas indisponíveis. Confirma as credenciais DATA.BET e se existem dados para este evento.</EmptyPanel>
+          {/* Genius (estatísticas da partida) e as estatísticas próprias do DATA.BET (jogos, confronto direto, equipas). */}
+          {geniusStats && <GeniusFrame id={id} kind="TEAM_STATS" className="overflow-hidden rounded-2xl border border-bet62-border bg-bet62-surface/50" />}
+          {widgetToken && nativeStats.length > 0 && (
+            <DataBetWidget
+              token={widgetToken}
+              type={nativeStats.map((t) => ({ GAMES_STATISTICS: 'games_statistics', H2H_STATISTICS: 'h2h', TEAMS_STATISTICS: 'teams_statistics' })[t]).join(',')}
+              className="overflow-hidden rounded-2xl border border-bet62-border bg-bet62-surface/50 p-2"
+            />
+          )}
+          {!geniusStats && !(widgetToken && nativeStats.length) && (
+            <EmptyPanel>{widgetInfo ? 'O DATA.BET não tem estatísticas para este jogo.' : 'A carregar estatísticas…'}</EmptyPanel>
           )}
         </section>
       )}
@@ -492,10 +515,19 @@ function Inner({ id }: { id: string }) {
   );
 }
 
+const safeDecode = (v: string) => {
+  try {
+    return decodeURIComponent(v);
+  } catch {
+    return v;
+  }
+};
+
 export default function MatchPage({ params }: { params: { matchId: string } }) {
   return (
     <SportsShell>
-      <Inner id={params.matchId} />
+      {/* O Next entrega o segmento ainda codificado ("10%3A…"); o ID do DATA.BET é "10:…". */}
+      <Inner id={safeDecode(params.matchId)} />
     </SportsShell>
   );
 }
