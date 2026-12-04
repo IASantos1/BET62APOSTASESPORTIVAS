@@ -38,12 +38,17 @@ export function DataBetWidget({
   type,
   geniusWidget,
   className,
+  onState,
 }: {
   token: string;
   type: WidgetType;
-  geniusWidget?: GeniusWidget;
+  geniusWidget?: GeniusWidget | string;
   className?: string;
+  /** Diagnóstico (admin): recebe cada evento widget:* emitido pelo componente da DATA.BET. */
+  onState?: (event: string, detail: unknown) => void;
 }) {
+  const onStateRef = React.useRef(onState);
+  onStateRef.current = onState;
   const host = React.useRef<HTMLDivElement>(null);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -62,6 +67,10 @@ export function DataBetWidget({
           element.setAttribute('geniusLayout', 'standalone');
           element.setAttribute('geniusWidget', geniusWidget);
         }
+        onStateRef.current?.('created', { type, geniusWidget: geniusWidget ?? null });
+        for (const name of ['widget:state_changed', 'widget:loaded', 'widget:error', 'widget:resize', 'widget:ready']) {
+          element.addEventListener(name, ((event: Event) => onStateRef.current?.(name, (event as CustomEvent).detail ?? null)) as EventListener);
+        }
         element.addEventListener('widget:state_changed', ((event: Event) => {
           const detail = (event as CustomEvent<{ type?: string; message?: string }>).detail;
           if (detail?.type === 'auth_failed') setError('A DATA.BET recusou a autenticação do widget. Verifica as credenciais e a autorização da conta.');
@@ -72,6 +81,7 @@ export function DataBetWidget({
         host.current.replaceChildren(element);
       })
       .catch((cause) => {
+        onStateRef.current?.('bootstrap_failed', cause instanceof Error ? cause.message : String(cause));
         if (!cancelled) setError(cause instanceof Error ? cause.message : 'Erro ao carregar o widget.');
       });
 
