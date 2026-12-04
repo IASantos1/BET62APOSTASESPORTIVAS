@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { PlayersCard } from './PlayersCard';
 import { SoftbetStatusCard } from './SoftbetStatusCard';
+import { WidgetDiscoverCard } from './WidgetDiscoverCard';
 import { cn, formatCurrencyEUR as eur } from '../../lib/utils';
 
 type TabId = 'dashboard' | 'users' | 'bets' | 'integrations';
@@ -305,7 +306,7 @@ export default function AdminPage() {
     { id: 'dashboard', icon: <LayoutDashboard size={18} />, label: 'Dashboard', title: 'Visão Geral', section: 'core' },
     { id: 'users', icon: <Users size={18} />, label: 'Utilizadores', title: 'Utilizadores', section: 'core' },
     { id: 'bets', icon: <ListChecks size={18} />, label: 'Bilhetes locais', title: 'Bilhetes locais antigos', section: 'core' },
-    { id: 'integrations', icon: <Plug size={18} />, label: 'Softbet', title: 'Integração Softbet', section: 'pro' },
+    { id: 'integrations', icon: <Plug size={18} />, label: 'Integrações', title: 'Integrações (Softbet e DATA.BET)', section: 'pro' },
   ];
   const current = tabs.find((t) => t.id === tab)!;
   const go = (t: TabId) => {
@@ -409,7 +410,7 @@ export default function AdminPage() {
           {tab === 'dashboard' && !(statsError && !stats) && <Dashboard stats={stats} onGo={go} />}
           {tab === 'users' && <PlayersCard key={reloadKey} />}
           {tab === 'bets' && <><p className="rounded-lg border border-bet62-border bg-bet62-surface p-3 text-xs text-white/55">Este histórico contém bilhetes locais anteriores. As apostas Softbet e a liquidação atual estão no sportsbook e no painel Softbet.</p><BetsTab reloadKey={reloadKey} /></>}
-          {tab === 'integrations' && <SoftbetStatusCard key={reloadKey} />}
+          {tab === 'integrations' && <><SoftbetStatusCard key={reloadKey} /><WidgetDiscoverCard key={`w${reloadKey}`} /></>}
         </div>
       </main>
 
@@ -419,7 +420,7 @@ export default function AdminPage() {
           ['dashboard', <LayoutDashboard key="d" size={20} />, 'Início'],
           ['users', <Users key="u" size={20} />, 'Users'],
           ['bets', <ListChecks key="b" size={20} />, 'Histórico'],
-          ['integrations', <Plug key="i" size={20} />, 'Softbet'],
+          ['integrations', <Plug key="i" size={20} />, 'Integr.'],
         ] as const).map(([id, icon, label]) => (
           <button key={id} onClick={() => go(id)} className={cn('relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors', tab === id ? 'text-bet62-primary' : 'text-white/50')}>
             {id === 'bets' && stats?.bets?.review ? (
