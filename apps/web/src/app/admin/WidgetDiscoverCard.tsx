@@ -12,7 +12,7 @@ import { cn } from '../../lib/utils';
 type LiveEvent = { id: string; title: string; sport: string | null; availableWidgets: string[] };
 type Step = { name: string; ok: boolean; ms: number; data?: unknown; error?: string };
 type Result = { id: string; demo: boolean; label: string; endpoints: Record<string, string>; hasToken: boolean; steps: Step[] };
-type ScanRow = { id: string; title: string; sport: string | null; availableWidgets: string[]; token: boolean; widgets: string[] | null; streams: number | null; blocked: boolean | null; paywall: boolean | null; pitch: boolean | null; error?: string };
+type ScanRow = { id: string; title: string; sport: string | null; availableWidgets: string[]; token: boolean; widgets: string[] | null; streams: number | null; blocked: boolean | null; paywall: string | null; pitch: boolean | null; error?: string };
 type Scan = { total: number; withStream: number; withPitch: number; rows: ScanRow[] };
 type LogLine = { at: string; widget: string; event: string; detail: unknown };
 
@@ -154,7 +154,7 @@ export function WidgetDiscoverCard() {
                     <td className="p-2">
                       {!r.token ? <span className="text-white/40">sem token</span> : r.streams ? <span className="font-bold text-emerald-400">{r.streams} ligação(ões)</span> : <span className="text-white/50">não</span>}
                       {r.blocked && <p className="text-amber-400">bloqueada</p>}
-                      {r.paywall && <p className="text-amber-400">pede passo extra</p>}
+                      {r.paywall && <p className="text-amber-400">pede {r.paywall === 'LOGIN' ? 'sessão do jogador' : r.paywall}</p>}
                     </td>
                     <td className="p-2">{r.pitch ? <span className="font-bold text-emerald-400">sim</span> : <span className="text-white/50">{r.pitch === false ? 'não' : '—'}</span>}</td>
                     <td className="p-2 text-white/60">{[...new Set([...(r.widgets ?? []), ...r.availableWidgets])].join(', ') || '—'}</td>

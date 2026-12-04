@@ -117,19 +117,21 @@ export interface DatabetCategorizerItem {
 export interface DatabetEventInfo {
   id: string;
   sport?: string | null;
-  widgets?: { type: string; features?: { type: string; value?: string | null }[] | null }[] | null;
-  featureFlags?: DatabetPair[] | null;
+  /** Tipos de widget do jogo (GENIUS, BASIC_SCOREBOARD, GAMES_STATISTICS, H2H_STATISTICS, STREAM, PITCH_TRACKER…). */
+  widgets?: { type: string; features?: { widgets?: string[] | null; layouts?: string[] | null; themes?: string[] | null } | null }[] | null;
 }
 
 export interface DatabetStreamInfo {
-  paywallStepRequired?: boolean | null;
+  /** Passo pedido antes do vídeo (ex.: "LOGIN"), ou null. */
+  paywallStepRequired?: string | null;
   blocked?: boolean | null;
   streams: {
     id: string;
     locale?: string | null;
     priority?: number | null;
+    /** HLS, IFRAME… */
     type: string;
-    url: string;
+    link?: string | null;
     allowFullscreen?: boolean | null;
   }[];
 }

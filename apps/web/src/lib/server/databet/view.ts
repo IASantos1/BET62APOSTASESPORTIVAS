@@ -1,7 +1,7 @@
 // Leitura de dados do DATA.BET para as rotas /api/databet: jogos (cartões), um jogo com todos os
 // mercados, árvore de desportos/ligas (categorizer) e widgets (minicampo, estatísticas, transmissão).
 // Tudo passa pelo servidor — o token nunca chega ao navegador.
-import { sportsbook, widgetsSafe } from './client';
+import { sportsbook, widgetEventId, widgetsSafe } from './client';
 import { hasCredentials } from './config';
 import { toBoardEvent, type DatabetBoardEvent } from './map';
 import { QUERY_CATEGORIZER, QUERY_EVENT_INFO, QUERY_EVENT_LIST, QUERY_GENIUS_WIDGET, QUERY_SPORT_EVENT, QUERY_STREAM_INFO, QUERY_WIDGET_TOKEN } from './queries';
@@ -91,18 +91,23 @@ export async function eventWidgets(id: string): Promise<DatabetEventInfo | null>
 export async function streamInfo(id: string): Promise<DatabetStreamInfo | null> {
   const token = await widgetToken(id);
   if (!token) return null;
-  const data = await widgetsSafe<{ getStreamInfo: DatabetStreamInfo }>(QUERY_STREAM_INFO, { id, locale: 'pt' }, token);
+  const data = await widgetsSafe<{ getStreamInfo: DatabetStreamInfo }>(QUERY_STREAM_INFO, { id: widgetEventId(id), locale: 'pt' }, token);
   return data?.getStreamInfo ?? null;
 }
 
-/** Minicampo (Genius) do evento — a ligação do widget, quando disponível. */
-export async function geniusWidget(id: string, layout = 'FULL_SCREEN', theme = 'DARK'): Promise<string | null> {
+export const GENIUS_WIDGETS = ['PITCH_TRACKER', 'TEAM_STATS', 'LINEUPS', 'PLAY_BY_PLAY'] as const;
+export type GeniusKind = (typeof GENIUS_WIDGETS)[number];
+
+/**
+ * Ligação Genius (betgenius) do evento: minicampo (PITCH_TRACKER), estatísticas (TEAM_STATS),
+ * alinhamentos (LINEUPS) ou lance a lance (PLAY_BY_PLAY). A página mostra-a num iframe.
+ * O ID vai sem o prefixo do sportsbook; com o prefixo o serviço responde "access denied".
+ */
+export async function geniusWidget(id: string, widget: GeniusKind = 'PITCH_TRACKER', theme = 'DARK'): Promise<string | null> {
   const token = await widgetToken(id);
   if (!token) return null;
-  // Pedir explicitamente o widget de campo; null deixa o fornecedor escolher um widget
-  // por omissão e pode devolver uma ligação vazia para eventos com vários widgets disponíveis.
-  const data = await widgetsSafe<{ getGeniusWidget: { link: string } }>(QUERY_GENIUS_WIDGET, { id, theme, layout, widget: 'PITCH_TRACKER' }, token);
-  return data?.getGeniusWidget?.link ?? null;
+  const data = await widgetsSafe<{ getGeniusWidget: { link: string } }>(QUERY_GENIUS_WIDGET, { id: widgetEventId(id), theme, layout: 'STANDALONE', widget }, token);
+  return data?.getGeniusWidget?.link || null;
 }
 
 /** Árvore de desportos/torneios com contagens (Desporto, Ao Vivo). */
