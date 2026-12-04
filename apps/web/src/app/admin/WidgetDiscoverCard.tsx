@@ -5,13 +5,15 @@
 //    esquema GraphQL) e mostra a resposta crua. 2) Navegador: monta os widgets oficiais e regista
 //    todos os eventos que emitem (carregado, sem conteúdo, autenticação recusada…).
 import * as React from 'react';
-import { CheckCircle2, Copy, Loader2, Play, Radar, XCircle } from 'lucide-react';
+import { CheckCircle2, Copy, Loader2, Play, Radar, ScanSearch, XCircle } from 'lucide-react';
 import { DataBetWidget } from '../../components/sports/DataBetWidget';
 import { cn } from '../../lib/utils';
 
 type LiveEvent = { id: string; title: string; sport: string | null; availableWidgets: string[] };
 type Step = { name: string; ok: boolean; ms: number; data?: unknown; error?: string };
 type Result = { id: string; demo: boolean; label: string; endpoints: Record<string, string>; hasToken: boolean; steps: Step[] };
+type ScanRow = { id: string; title: string; sport: string | null; availableWidgets: string[]; token: boolean; widgets: string[] | null; streams: number | null; blocked: boolean | null; paywall: boolean | null; pitch: boolean | null; error?: string };
+type Scan = { total: number; withStream: number; withPitch: number; rows: ScanRow[] };
 type LogLine = { at: string; widget: string; event: string; detail: unknown };
 
 const BROWSER_WIDGETS: { key: string; label: string; type: 'genius' | 'stream'; geniusWidget?: string }[] = [
@@ -32,6 +34,26 @@ export function WidgetDiscoverCard() {
   const [browserToken, setBrowserToken] = React.useState<string | null>(null);
   const [shown, setShown] = React.useState<Record<string, boolean>>({});
   const [log, setLog] = React.useState<LogLine[]>([]);
+  const [scanning, setScanning] = React.useState(false);
+  const [scan, setScan] = React.useState<Scan | null>(null);
+  const [scanError, setScanError] = React.useState<string | null>(null);
+
+  const runScan = async () => {
+    setScanning(true);
+    setScanError(null);
+    setScan(null);
+    try {
+      const r = await fetch('/api/admin/databet-widgets?scan=1', { cache: 'no-store' });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+      if (d.enabled === false) throw new Error('DATA.BET desligado no servidor.');
+      setScan(d);
+    } catch (e) {
+      setScanError((e as Error).message);
+    } finally {
+      setScanning(false);
+    }
+  };
 
   React.useEffect(() => {
     fetch('/api/admin/databet-widgets', { cache: 'no-store' })
@@ -88,7 +110,7 @@ export function WidgetDiscoverCard() {
         </p>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         {events && events.length > 0 ? (
           <select value={id} onChange={(e) => setId(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-bet62-border bg-bet62-bg px-3 py-2 text-sm">
             {events.map((e) => (
@@ -103,7 +125,50 @@ export function WidgetDiscoverCard() {
         <button onClick={() => void run()} disabled={running || !id.trim()} className="inline-flex items-center justify-center gap-2 rounded-lg bg-bet62-primary px-4 py-2 text-sm font-bold text-onbrand disabled:opacity-50">
           {running ? <Loader2 size={16} className="animate-spin" /> : <Radar size={16} />} Descobrir
         </button>
+        <button onClick={() => void runScan()} disabled={scanning} className="inline-flex items-center justify-center gap-2 rounded-lg border border-bet62-border px-4 py-2 text-sm font-bold disabled:opacity-50">
+          {scanning ? <Loader2 size={16} className="animate-spin" /> : <ScanSearch size={16} />} Procurar em todos os jogos ao vivo
+        </button>
       </div>
+      {scanning && <p className="flex items-center gap-2 text-xs text-white/50"><Loader2 size={14} className="animate-spin" /> A verificar cada jogo ao vivo (pode demorar um minuto)…</p>}
+      {scanError && <p className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">{scanError}</p>}
+      {scan && (
+        <div className="space-y-2">
+          <p className="text-sm">
+            <b>{scan.total}</b> jogos ao vivo · <b className={scan.withStream ? 'text-emerald-400' : 'text-amber-400'}>{scan.withStream}</b> com transmissão ·{' '}
+            <b className={scan.withPitch ? 'text-emerald-400' : 'text-amber-400'}>{scan.withPitch}</b> com minicampo
+            <button onClick={() => void navigator.clipboard?.writeText(pretty(scan))} className="ml-3 inline-flex items-center gap-1 rounded border border-bet62-border px-2 py-0.5 text-xs font-bold text-white/80"><Copy size={12} /> Copiar</button>
+          </p>
+          <div className="max-h-[28rem] overflow-auto rounded-lg border border-bet62-border">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-bet62-surface text-white/50">
+                <tr><th className="p-2">Jogo</th><th className="p-2">Transmissão</th><th className="p-2">Minicampo</th><th className="p-2">Widgets</th><th className="p-2"></th></tr>
+              </thead>
+              <tbody>
+                {scan.rows.map((r) => (
+                  <tr key={r.id} className="border-t border-bet62-border align-top">
+                    <td className="p-2">
+                      <p className="font-semibold">{r.title}</p>
+                      <p className="text-white/40">{r.sport ?? ''}</p>
+                      {r.error && <p className="mt-1 break-all text-amber-400">{r.error}</p>}
+                    </td>
+                    <td className="p-2">
+                      {!r.token ? <span className="text-white/40">sem token</span> : r.streams ? <span className="font-bold text-emerald-400">{r.streams} ligação(ões)</span> : <span className="text-white/50">não</span>}
+                      {r.blocked && <p className="text-amber-400">bloqueada</p>}
+                      {r.paywall && <p className="text-amber-400">pede passo extra</p>}
+                    </td>
+                    <td className="p-2">{r.pitch ? <span className="font-bold text-emerald-400">sim</span> : <span className="text-white/50">{r.pitch === false ? 'não' : '—'}</span>}</td>
+                    <td className="p-2 text-white/60">{[...new Set([...(r.widgets ?? []), ...r.availableWidgets])].join(', ') || '—'}</td>
+                    <td className="p-2">
+                      <button onClick={() => { setId(r.id); }} className="whitespace-nowrap rounded border border-bet62-border px-2 py-1 font-bold text-white/80">Escolher</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-[11px] text-white/45">“Escolher” põe o jogo na caixa acima; depois carrega em Descobrir para ver as respostas completas e testar os widgets.</p>
+        </div>
+      )}
       {!events && !listError && <p className="flex items-center gap-2 text-xs text-white/50"><Loader2 size={14} className="animate-spin" /> A carregar jogos ao vivo…</p>}
       {events && events.length === 0 && <p className="text-xs text-white/50">Sem jogos ao vivo agora. Podes colar o ID de um jogo.</p>}
       {listError && <p className="text-xs text-amber-400">{listError}</p>}

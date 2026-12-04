@@ -130,3 +130,67 @@ export async function discoverWidgets(id: string) {
     steps,
   };
 }
+
+export interface ScanRow {
+  id: string;
+  title: string;
+  sport: string | null;
+  availableWidgets: string[];
+  token: boolean;
+  /** Tipos de widget que o GetEventInfo devolve para o jogo. */
+  widgets: string[] | null;
+  streams: number | null;
+  blocked: boolean | null;
+  paywall: boolean | null;
+  /** getGeniusWidget(PITCH_TRACKER) devolveu ligação. */
+  pitch: boolean | null;
+  error?: string;
+}
+
+const short = (e: unknown) => ((e as Error)?.message || String(e)).slice(0, 160);
+
+/** Um jogo: token, widgets disponíveis, transmissão e minicampo (sem a resposta crua). */
+async function scanOne(ev: { id: string; title: string; sport: string | null; availableWidgets: string[] }): Promise<ScanRow> {
+  const row: ScanRow = { ...ev, token: false, widgets: null, streams: null, blocked: null, paywall: null, pitch: null };
+  const token = await sportsbook<{ widgetToken: string | null }>(QUERY_WIDGET_TOKEN, { id: ev.id }).then((d) => d.widgetToken).catch((e) => {
+    row.error = short(e);
+    return null;
+  });
+  if (!token) return row;
+  row.token = true;
+  const errs: string[] = [];
+  await Promise.all([
+    widgets<{ GetEventInfo: { widgets?: { type: string }[] | null } }>(QUERY_EVENT_INFO, {}, token)
+      .then((d) => { row.widgets = (d.GetEventInfo?.widgets ?? []).map((w) => w.type); })
+      .catch((e) => errs.push(`info: ${short(e)}`)),
+    widgets<{ getStreamInfo: { blocked?: boolean; paywallStepRequired?: boolean; streams?: unknown[] | null } | null }>(QUERY_STREAM_INFO, { id: ev.id, locale: 'pt' }, token)
+      .then((d) => {
+        row.streams = d.getStreamInfo?.streams?.length ?? 0;
+        row.blocked = d.getStreamInfo?.blocked ?? null;
+        row.paywall = d.getStreamInfo?.paywallStepRequired ?? null;
+      })
+      .catch((e) => errs.push(`stream: ${short(e)}`)),
+    widgets<{ getGeniusWidget: { link?: string | null } | null }>(QUERY_GENIUS_WIDGET, { id: ev.id, theme: 'DARK', layout: 'FULL_SCREEN', widget: 'PITCH_TRACKER' }, token)
+      .then((d) => { row.pitch = Boolean(d.getGeniusWidget?.link); })
+      .catch((e) => errs.push(`genius: ${short(e)}`)),
+  ]);
+  if (errs.length) row.error = errs.join(' · ');
+  return row;
+}
+
+/** Todos os jogos ao vivo, 6 de cada vez: quais têm transmissão e minicampo. */
+export async function scanLiveWidgets(): Promise<{ total: number; withStream: number; withPitch: number; rows: ScanRow[] }> {
+  const events = await liveForWidgets();
+  const rows: ScanRow[] = new Array(events.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(6, events.length) }, async () => {
+      while (next < events.length) {
+        const i = next++;
+        rows[i] = await scanOne(events[i]);
+      }
+    }),
+  );
+  rows.sort((a, b) => Number(Boolean(b.streams)) - Number(Boolean(a.streams)) || Number(Boolean(b.pitch)) - Number(Boolean(a.pitch)));
+  return { total: rows.length, withStream: rows.filter((r) => (r.streams ?? 0) > 0).length, withPitch: rows.filter((r) => r.pitch).length, rows };
+}
