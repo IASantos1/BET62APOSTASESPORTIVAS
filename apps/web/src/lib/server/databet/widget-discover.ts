@@ -159,32 +159,35 @@ async function scanOne(ev: { id: string; title: string; sport: string | null; av
   if (!token) return row;
   row.token = true;
   const errs: string[] = [];
-  await Promise.all([
-    widgets<{ GetEventInfo: { widgets?: { type: string }[] | null } }>(QUERY_EVENT_INFO, {}, token)
+  // Um pedido de cada vez: em paralelo o serviço de widgets respondia HTTP 500 a todos.
+  for (const run of [
+    () => widgets<{ GetEventInfo: { widgets?: { type: string }[] | null } }>(QUERY_EVENT_INFO, {}, token)
       .then((d) => { row.widgets = (d.GetEventInfo?.widgets ?? []).map((w) => w.type); })
-      .catch((e) => errs.push(`info: ${short(e)}`)),
-    widgets<{ getStreamInfo: { blocked?: boolean; paywallStepRequired?: boolean; streams?: unknown[] | null } | null }>(QUERY_STREAM_INFO, { id: ev.id, locale: 'pt' }, token)
+      .catch((e) => { errs.push(`info: ${short(e)}`); }),
+    () => widgets<{ getStreamInfo: { blocked?: boolean; paywallStepRequired?: boolean; streams?: unknown[] | null } | null }>(QUERY_STREAM_INFO, { id: ev.id, locale: 'pt' }, token)
       .then((d) => {
         row.streams = d.getStreamInfo?.streams?.length ?? 0;
         row.blocked = d.getStreamInfo?.blocked ?? null;
         row.paywall = d.getStreamInfo?.paywallStepRequired ?? null;
       })
-      .catch((e) => errs.push(`stream: ${short(e)}`)),
-    widgets<{ getGeniusWidget: { link?: string | null } | null }>(QUERY_GENIUS_WIDGET, { id: ev.id, theme: 'DARK', layout: 'FULL_SCREEN', widget: 'PITCH_TRACKER' }, token)
+      .catch((e) => { errs.push(`stream: ${short(e)}`); }),
+    () => widgets<{ getGeniusWidget: { link?: string | null } | null }>(QUERY_GENIUS_WIDGET, { id: ev.id, theme: 'DARK', layout: 'FULL_SCREEN', widget: 'PITCH_TRACKER' }, token)
       .then((d) => { row.pitch = Boolean(d.getGeniusWidget?.link); })
-      .catch((e) => errs.push(`genius: ${short(e)}`)),
-  ]);
+      .catch((e) => { errs.push(`genius: ${short(e)}`); }),
+  ]) {
+    await run();
+  }
   if (errs.length) row.error = errs.join(' · ');
   return row;
 }
 
-/** Todos os jogos ao vivo, 6 de cada vez: quais têm transmissão e minicampo. */
+/** Todos os jogos ao vivo, 2 de cada vez: quais têm transmissão e minicampo. */
 export async function scanLiveWidgets(): Promise<{ total: number; withStream: number; withPitch: number; rows: ScanRow[] }> {
   const events = await liveForWidgets();
   const rows: ScanRow[] = new Array(events.length);
   let next = 0;
   await Promise.all(
-    Array.from({ length: Math.min(6, events.length) }, async () => {
+    Array.from({ length: Math.min(2, events.length) }, async () => {
       while (next < events.length) {
         const i = next++;
         rows[i] = await scanOne(events[i]);

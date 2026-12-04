@@ -31,7 +31,7 @@ async function post<T>(url: string, token: string, query: string, variables: Rec
     try {
       json = JSON.parse(text) as GqlResult<T>;
     } catch {
-      throw new DatabetError(`Resposta inválida (HTTP ${res.status})`, res.status);
+      throw new DatabetError(`Resposta inválida (HTTP ${res.status}): ${text.replace(/\s+/g, ' ').slice(0, 160) || 'vazia'}`, res.status);
     }
     if (json.errors?.length) throw new DatabetError(json.errors.map((e) => e.message).join('; '), res.status);
     if (!res.ok) throw new DatabetError(`HTTP ${res.status}`, res.status);
