@@ -316,13 +316,17 @@ function Inner({ id }: { id: string }) {
   // PC (coluna do boletim visível, xl): o minicampo fica ao lado do boletim e sai das abas da página.
   const desktop = useMedia('(min-width: 1280px)');
   const pitchHeight = desktop ? config?.pitchDesktopHeightPx : config?.pitchMobileHeightPx;
+  const pitchCrop = React.useMemo(
+    () => ({ scalePct: config?.pitchScalePct, visiblePct: config?.pitchVisiblePct, cropTopPct: config?.pitchCropTopPct }),
+    [config?.pitchScalePct, config?.pitchVisiblePct, config?.pitchCropTopPct],
+  );
   const trackerNode = React.useMemo<React.ReactNode>(() => {
-    if (geniusPitch) return <GeniusFrame key={`g${id}`} id={id} kind="PITCH_TRACKER" heightPx={pitchHeight} />;
+    if (geniusPitch) return <GeniusFrame key={`g${id}`} id={id} kind="PITCH_TRACKER" heightPx={pitchHeight} crop={pitchCrop} />;
     if (!widgetToken) return null;
     if (widgetInfo?.types.includes('PITCH_TRACKER')) return <DataBetWidget key={`p${id}`} token={widgetToken} type="pitch_tracker" className="p-1" />;
     const board = ['SCOREBOARD', 'BASIC_SCOREBOARD'].filter((t) => widgetInfo?.types.includes(t)).map((t) => t.toLowerCase());
     return board.length ? <DataBetWidget key={`s${id}`} token={widgetToken} type={board.join(',')} className="p-1" /> : null;
-  }, [geniusPitch, id, widgetToken, widgetInfo, pitchHeight]);
+  }, [geniusPitch, id, widgetToken, widgetInfo, pitchHeight, pitchCrop]);
   // Para não haver dois minicampos do mesmo jogo, no PC a aba Minicampo sai da página.
   const sideTracker = desktop && Boolean(trackerNode);
   const { setTracker } = useSportsTracker();

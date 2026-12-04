@@ -40,7 +40,14 @@ export function useWidgetInfo(id: string, on: boolean): WidgetInfo | null {
 /** Altura automática para a largura disponível: o campo cresce com a largura, as estatísticas têm altura fixa. */
 export const autoHeight = (kind: GeniusKind, w: number) => (kind === 'PITCH_TRACKER' ? Math.round(Math.min(620, Math.max(260, w * 0.62 + 90))) : 520);
 
-export function GeniusFrame({ id, kind, className, heightPx }: { id: string; kind: GeniusKind; className?: string; /** Altura escolhida no admin; null/undefined = automática. */ heightPx?: number | null }) {
+/** Modo percentagem: zoom do conteúdo, altura visível (corta em baixo) e corte em cima (sobe o campo). */
+export interface FrameCrop {
+  scalePct?: number | null;
+  visiblePct?: number | null;
+  cropTopPct?: number | null;
+}
+
+export function GeniusFrame({ id, kind, className, heightPx, crop }: { id: string; kind: GeniusKind; className?: string; /** Altura escolhida no admin; null/undefined = automática. */ heightPx?: number | null; crop?: FrameCrop | null }) {
   const [link, setLink] = React.useState<string | null | undefined>(undefined);
   const box = React.useRef<HTMLDivElement>(null);
   const [width, setWidth] = React.useState(0);
@@ -68,15 +75,30 @@ export function GeniusFrame({ id, kind, className, heightPx }: { id: string; kin
     <div ref={box} className={className}>
       {link === undefined && <p className="flex items-center justify-center gap-2 p-6 text-sm text-white/50"><Loader2 size={16} className="animate-spin" /> A carregar…</p>}
       {link === null && <p className="p-6 text-center text-sm text-white/60">{kind === 'PITCH_TRACKER' ? 'Minicampo' : 'Estatísticas'} indisponível para este jogo.</p>}
-      {link && width > 0 && (
-        <iframe
-          src={link}
-          title={kind === 'PITCH_TRACKER' ? 'Minicampo do jogo' : 'Estatísticas do jogo'}
-          className="block w-full border-0"
-          style={{ height: heightPx || autoHeight(kind, width) }}
-          allow="fullscreen"
-        />
-      )}
+      {link && width > 0 && (() => {
+        const title = kind === 'PITCH_TRACKER' ? 'Minicampo do jogo' : 'Estatísticas do jogo';
+        const scale = (crop?.scalePct ?? 100) / 100;
+        const top = Math.min(60, crop?.cropTopPct ?? 0) / 100;
+        const visible = Math.min(crop?.visiblePct ?? 100, 100 - top * 100) / 100;
+        if (scale === 1 && top === 0 && visible === 1) {
+          return <iframe src={link} title={title} className="block w-full border-0" style={{ height: heightPx || autoHeight(kind, width) }} allow="fullscreen" />;
+        }
+        // O iframe é desenhado com largura/escala e ampliado até à largura da caixa; a caixa mostra só a faixa escolhida.
+        const innerW = width / scale;
+        const innerH = heightPx ? heightPx / scale : autoHeight(kind, innerW);
+        const shown = innerH * scale;
+        return (
+          <div className="relative overflow-hidden" style={{ height: Math.round(shown * visible) }}>
+            <iframe
+              src={link}
+              title={title}
+              className="absolute left-0 top-0 block border-0"
+              style={{ width: innerW, height: innerH, transform: `translateY(${-Math.round(shown * top)}px) scale(${scale})`, transformOrigin: '0 0' }}
+              allow="fullscreen"
+            />
+          </div>
+        );
+      })()}
     </div>
   );
 }

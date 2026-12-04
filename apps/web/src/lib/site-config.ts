@@ -10,6 +10,10 @@ export interface SiteConfig {
   pitchDesktopHeightPx?: number | null;
   pitchMobileHeightPx?: number | null;
   statsHeightPx?: number | null;
+  /** Modo percentagem do minicampo (null = 100 / 100 / 0). */
+  pitchScalePct?: number | null;
+  pitchVisiblePct?: number | null;
+  pitchCropTopPct?: number | null;
 }
 
 let cached: Promise<SiteConfig> | null = null;
