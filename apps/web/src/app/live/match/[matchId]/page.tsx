@@ -19,6 +19,7 @@ import { useSlip } from '../../../../stores/slip.store';
 import { cn } from '../../../../lib/utils';
 import { DataBetWidget } from '../../../../components/sports/DataBetWidget';
 import { GeniusFrame, useWidgetInfo } from '../../../../components/sports/GeniusFrame';
+import { useSiteConfig } from '../../../../lib/site-config';
 import { closeDecidedMarkets } from '../../../../lib/lifecycle';
 import { LiveClockText } from '../../../../lib/clock';
 
@@ -311,16 +312,18 @@ function Inner({ id }: { id: string }) {
   const geniusPitch = has('GENIUS') && Boolean(widgetInfo?.genius.includes('PITCH_TRACKER'));
   const geniusStats = has('GENIUS') && Boolean(widgetInfo?.genius.includes('TEAM_STATS'));
   const nativeStats = ['GAMES_STATISTICS', 'H2H_STATISTICS', 'TEAMS_STATISTICS'].filter(has);
+  const config = useSiteConfig();
+  // PC (coluna do boletim visível, xl): o minicampo fica ao lado do boletim e sai das abas da página.
+  const desktop = useMedia('(min-width: 1280px)');
+  const pitchHeight = desktop ? config?.pitchDesktopHeightPx : config?.pitchMobileHeightPx;
   const trackerNode = React.useMemo<React.ReactNode>(() => {
-    if (geniusPitch) return <GeniusFrame key={`g${id}`} id={id} kind="PITCH_TRACKER" />;
+    if (geniusPitch) return <GeniusFrame key={`g${id}`} id={id} kind="PITCH_TRACKER" heightPx={pitchHeight} />;
     if (!widgetToken) return null;
     if (widgetInfo?.types.includes('PITCH_TRACKER')) return <DataBetWidget key={`p${id}`} token={widgetToken} type="pitch_tracker" className="p-1" />;
     const board = ['SCOREBOARD', 'BASIC_SCOREBOARD'].filter((t) => widgetInfo?.types.includes(t)).map((t) => t.toLowerCase());
     return board.length ? <DataBetWidget key={`s${id}`} token={widgetToken} type={board.join(',')} className="p-1" /> : null;
-  }, [geniusPitch, id, widgetToken, widgetInfo]);
-  // PC (coluna do boletim visível, xl): o minicampo fica ao lado do boletim e sai das abas da página,
-  // para não haver dois minicampos do mesmo jogo.
-  const desktop = useMedia('(min-width: 1280px)');
+  }, [geniusPitch, id, widgetToken, widgetInfo, pitchHeight]);
+  // Para não haver dois minicampos do mesmo jogo, no PC a aba Minicampo sai da página.
   const sideTracker = desktop && Boolean(trackerNode);
   const { setTracker } = useSportsTracker();
   React.useEffect(() => {
@@ -359,7 +362,10 @@ function Inner({ id }: { id: string }) {
     ['estatisticas', 'Estatísticas', <BarChart3 key="s" size={15} />],
     ['tracker', 'Minicampo', <Activity key="t" size={15} />],
     ['live', 'Transmissão', <MonitorPlay key="l" size={15} />],
-  ] as [View, string, React.ReactNode][]).filter(([v]) => !(sideTracker && v === 'tracker'));
+  ] as [View, string, React.ReactNode][]).filter(
+    // Transmissão só quando o DATA.BET tem vídeo para o jogo (qualquer desporto: futebol, basquetebol, ténis, eSports…).
+    ([v]) => !(sideTracker && v === 'tracker') && !(v === 'live' && widgetInfo && !has('STREAM')),
+  );
 
   return (
     <>
@@ -437,7 +443,7 @@ function Inner({ id }: { id: string }) {
             ‹ Voltar aos mercados
           </button>
           {/* Genius (estatísticas da partida) e as estatísticas próprias do DATA.BET (jogos, confronto direto, equipas). */}
-          {geniusStats && <GeniusFrame id={id} kind="TEAM_STATS" className="overflow-hidden rounded-2xl border border-bet62-border bg-bet62-surface/50" />}
+          {geniusStats && <GeniusFrame id={id} kind="TEAM_STATS" heightPx={config?.statsHeightPx} className="overflow-hidden rounded-2xl border border-bet62-border bg-bet62-surface/50" />}
           {widgetToken && nativeStats.length > 0 && (
             <DataBetWidget
               token={widgetToken}

@@ -35,6 +35,7 @@ import {
 import { PlayersCard } from './PlayersCard';
 import { SoftbetStatusCard } from './SoftbetStatusCard';
 import { WidgetDiscoverCard } from './WidgetDiscoverCard';
+import { WidgetSizesCard } from './WidgetSizesCard';
 import { cn, formatCurrencyEUR as eur } from '../../lib/utils';
 
 type TabId = 'dashboard' | 'users' | 'bets' | 'integrations';
@@ -410,7 +411,7 @@ export default function AdminPage() {
           {tab === 'dashboard' && !(statsError && !stats) && <Dashboard stats={stats} onGo={go} />}
           {tab === 'users' && <PlayersCard key={reloadKey} />}
           {tab === 'bets' && <><p className="rounded-lg border border-bet62-border bg-bet62-surface p-3 text-xs text-white/55">Este histórico contém bilhetes locais anteriores. As apostas Softbet e a liquidação atual estão no sportsbook e no painel Softbet.</p><BetsTab reloadKey={reloadKey} /></>}
-          {tab === 'integrations' && <><SoftbetStatusCard key={reloadKey} /><WidgetDiscoverCard key={`w${reloadKey}`} /></>}
+          {tab === 'integrations' && <><SoftbetStatusCard key={reloadKey} /><WidgetSizesCard key={`s${reloadKey}`} /><WidgetDiscoverCard key={`w${reloadKey}`} /></>}
         </div>
       </main>
 

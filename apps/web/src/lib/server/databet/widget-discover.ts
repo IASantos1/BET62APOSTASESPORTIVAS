@@ -27,7 +27,7 @@ async function step(name: string, fn: () => Promise<unknown>): Promise<Step> {
 /** Jogos ao vivo (e os widgets que o sportsbook diz ter) para escolher no admin. */
 export async function liveForWidgets() {
   const d = await sportsbook<{ sportEventListByFilters: DatabetSportEventList }>(QUERY_EVENT_LIST, {
-    matchStatuses: ['LIVE'], sportSlugs: null, dateFrom: null, dateTo: null, limit: 60, offset: 0, order: 'RANK_LIVE_PAGE',
+    matchStatuses: ['LIVE'], sportSlugs: null, dateFrom: null, dateTo: null, limit: 200, offset: 0, order: 'RANK_LIVE_PAGE',
   });
   return (d.sportEventListByFilters?.sportEvents ?? []).map((e: DatabetSportEvent) => {
     const r = e as unknown as Record<string, unknown> & { fixture?: { title?: string; sportId?: string; competitors?: { name?: string }[] }; availableWidgets?: string[] | null };
