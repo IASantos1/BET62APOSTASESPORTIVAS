@@ -6,6 +6,7 @@ import Link from 'next/link';
 import * as React from 'react';
 import { Activity, ArrowLeft, BarChart3, Clock3, MonitorPlay } from 'lucide-react';
 import { SportsShell } from '../../../../components/sports/SportsShell';
+import { useSportsTracker } from '../../../../components/sports/SportsTrackerContext';
 import { EmptyPanel } from '../../../../components/sports/blocks';
 import { LeagueLogo, TeamLogo, leagueApiId } from '../../../../components/sports/Logos';
 import { OddArrow } from '../../../../components/sports/blocks';
@@ -248,6 +249,19 @@ function StatBars({ rows }: { rows: { key: string; home: number; away: number }[
 
 type View = 'mercados' | 'tracker' | 'live' | 'estatisticas';
 
+/** true quando a media query corresponde (só no navegador). */
+function useMedia(query: string) {
+  const [on, setOn] = React.useState(false);
+  React.useEffect(() => {
+    const mq = window.matchMedia(query);
+    const update = () => setOn(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, [query]);
+  return on;
+}
+
 /** JWT do evento para os componentes oficiais de widgets da DATA.BET. */
 function useWidgetToken(id: string, on: boolean) {
   const [token, setToken] = React.useState<string | null>(null);
@@ -288,6 +302,18 @@ function Inner({ id }: { id: string }) {
   const widgetToken = useWidgetToken(id, live);
   const [cat, setCat] = React.useState('todos');
   const [view, setView] = React.useState<View>('mercados');
+  // PC (coluna do boletim visível, xl): o minicampo fica ao lado do boletim e sai das abas da página,
+  // para não haver dois minicampos do mesmo jogo.
+  const desktop = useMedia('(min-width: 1280px)');
+  const sideTracker = desktop && Boolean(widgetToken);
+  const { setTracker } = useSportsTracker();
+  React.useEffect(() => {
+    setTracker(sideTracker ? widgetToken : null, sideTracker);
+    return () => setTracker(null, false);
+  }, [sideTracker, widgetToken, setTracker]);
+  React.useEffect(() => {
+    if (sideTracker) setView((v) => (v === 'tracker' ? 'mercados' : v));
+  }, [sideTracker]);
 
   if (!e) return <EmptyPanel>{loading ? 'A carregar…' : 'Jogo não encontrado (pode já ter terminado).'}</EmptyPanel>;
 
@@ -313,11 +339,11 @@ function Inner({ id }: { id: string }) {
   const shown = activeCat === 'todos' ? markets : markets.filter(([m]) => catOf(m, marketName(m)) === activeCat);
   const league = leagueApiId(e.sport, e.league, e.country);
 
-  const views: [View, string, React.ReactNode][] = [
+  const views = ([
     ['estatisticas', 'Estatísticas', <BarChart3 key="s" size={15} />],
     ['tracker', 'Minicampo', <Activity key="t" size={15} />],
     ['live', 'Transmissão', <MonitorPlay key="l" size={15} />],
-  ];
+  ] as [View, string, React.ReactNode][]).filter(([v]) => !(sideTracker && v === 'tracker'));
 
   return (
     <>

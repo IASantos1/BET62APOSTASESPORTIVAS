@@ -6,7 +6,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '../../stores/auth.store';
-import { TrackerFrame } from './TrackerFrame';
+import { DataBetWidget } from './DataBetWidget';
 import { Ticket, X, Trash2 } from 'lucide-react';
 import { useBoard, type BetPick, type BoardEvent } from '../../lib/board';
 import { SourceBadge } from './SourceBadge';
@@ -288,17 +288,13 @@ function StakeInput({ value, onChange }: { value: number; onChange: (v: number) 
 }
 
 export function BetSlip({
-  trackerUrl,
+  trackerToken,
   trackerActive,
   trackerWidthPx,
-  trackerHeightPx,
-  trackerScalePct,
 }: {
-  trackerUrl?: string | null;
+  trackerToken?: string | null;
   trackerActive?: boolean;
   trackerWidthPx?: number | null;
-  trackerHeightPx?: number | null;
-  trackerScalePct?: number | null;
 }) {
   const { open, setOpen, picks, builder } = useSlip();
   const count = builder ? builder.legs.length : picks.length;
@@ -315,8 +311,8 @@ export function BetSlip({
           {/* PC: o minicampo fica no topo da coluna, entre o menu superior e o boletim. */}
           {ready && trackerActive && (
             <div className="shrink-0 border-b border-bet62-border bg-bet62-bg">
-              {trackerUrl ? (
-                <TrackerFrame src={trackerUrl} title="Minicampo do jogo" mode="desktop" heightPx={trackerHeightPx} scalePct={trackerScalePct} />
+              {trackerToken ? (
+                <DataBetWidget token={trackerToken} type="genius" geniusWidget="pitchTracker" className="p-2" />
               ) : (
                 <p className="p-3 text-xs text-white/60">Minicampo não disponível para este jogo.</p>
               )}
