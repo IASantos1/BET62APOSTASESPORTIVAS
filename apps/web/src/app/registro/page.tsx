@@ -184,7 +184,7 @@ export default function RegistroPage() {
               <h1 className="text-4xl md:text-5xl font-black tracking-tight leading-[1.05]">
                 <span className="block">Cria a tua</span>
                 <span className="text-bet62-primary">
-                  conta BET62
+                  conta BETFLEX
                 </span>
               </h1>
               <p className="mt-3 text-white/65 max-w-md">

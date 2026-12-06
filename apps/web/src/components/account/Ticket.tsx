@@ -1,6 +1,6 @@
 'use client';
 
-// O bilhete (modelo do repositório bet, com as cores do BET62): o tipo e o estado, a barra das
+// O bilhete (modelo do repositório bet, com as cores do BETFLEX): o tipo e o estado, a barra das
 // seleções resolvidas, cada seleção com o estado do seu jogo (hora, minuto e resultado ao vivo,
 // terminado), o resumo (aposta, odd total, retorno), lucro/prejuízo, cash out, referência e partilhar.
 import * as React from 'react';
@@ -86,7 +86,8 @@ export function TicketCard({ b, onChanged, shared = false }: { b: TicketData; on
   const n = b.legs.length;
   const first = b.legs[0];
   const done = b.legs.filter((l) => l.status !== 'open').length;
-  const evOf = (id: string) => events.find((e) => e.id === id);
+  // Um mercado BETBY num jogo WinHouse guarda o id BETBY: o jogo do quadro é o que o tem ligado.
+  const evOf = (id: string) => events.find((e) => e.id === id) ?? events.find((e) => e.betbyId === id);
   const ret: [string, number, string] = open
     ? ['Retorno potencial', b.potential, '']
     : b.status === 'lost'
@@ -274,7 +275,7 @@ function Cashout({ b, onChanged }: { b: TicketData; onChanged?: () => void }) {
 
 // ---------- partilhar ----------
 
-/** O bilhete desenhado em 1080×1920 (formato stories), como no repositório bet, com as cores do BET62. */
+/** O bilhete desenhado em 1080×1920 (formato stories), como no repositório bet, com as cores do BETFLEX. */
 async function ticketPicture(b: TicketData, url: string, showMoney: boolean): Promise<Blob | null> {
   const W = 1080, H = 1920;
   const c = document.createElement('canvas');
@@ -304,11 +305,11 @@ async function ticketPicture(b: TicketData, url: string, showMoney: boolean): Pr
     g.globalAlpha = alpha;
     g.font = F(900, px);
     g.textAlign = 'left';
-    const bw = g.measureText('BET').width, nw = g.measureText('62').width, bx = cx - (bw + nw) / 2;
+    const bw = g.measureText('BET').width, nw = g.measureText('FLEX').width, bx = cx - (bw + nw) / 2;
     g.fillStyle = '#ffffff';
     g.fillText('BET', bx, y);
     g.fillStyle = BRAND;
-    g.fillText('62', bx + bw, y);
+    g.fillText('FLEX', bx + bw, y);
     g.restore();
   };
   const bg = g.createLinearGradient(0, 0, 0, H);
@@ -467,7 +468,7 @@ async function ticketPicture(b: TicketData, url: string, showMoney: boolean): Pr
   g.textAlign = 'center';
   g.fillStyle = TEXT;
   g.font = F(800, 38);
-  g.fillText(open ? 'Faça a mesma aposta na BET62' : 'Aposte na BET62', W / 2, 1755);
+  g.fillText(open ? 'Faça a mesma aposta na BETFLEX' : 'Aposte na BETFLEX', W / 2, 1755);
   g.fillStyle = BRAND;
   g.font = F(900, 46);
   g.fillText(new URL(url).host, W / 2, 1815);
@@ -502,12 +503,12 @@ function ShareModal({ b, onClose }: { b: TicketData; onClose: () => void }) {
       alive = false;
     };
   }, [b, url, showMoney]);
-  const msg = b.status === 'won' ? `Bilhete vencedor na BET62 🏆 (odd ${fmtOdds(b.odds)})` : 'Vê o meu bilhete na BET62';
+  const msg = b.status === 'won' ? `Bilhete vencedor na BETFLEX 🏆 (odd ${fmtOdds(b.odds)})` : 'Vê o meu bilhete na BETFLEX';
   const copyLink = async () => {
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      setNote('Link copiado: abre só este bilhete na BET62.');
+      setNote('Link copiado: abre só este bilhete na BETFLEX.');
     } catch {
       window.prompt('Copie o link do bilhete:', url);
     }
@@ -517,7 +518,7 @@ function ShareModal({ b, onClose }: { b: TicketData; onClose: () => void }) {
     const file = pic ? new File([pic.blob], `bilhete-bet62-${b.ref}.png`, { type: 'image/png' }) : null;
     if (file && navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: 'BET62', text: `${msg} ${url}` });
+        await navigator.share({ files: [file], title: 'BETFLEX', text: `${msg} ${url}` });
         return;
       } catch (e) {
         if ((e as Error)?.name === 'AbortError') return;
@@ -525,7 +526,7 @@ function ShareModal({ b, onClose }: { b: TicketData; onClose: () => void }) {
     }
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'BET62', text: msg, url });
+        await navigator.share({ title: 'BETFLEX', text: msg, url });
         return;
       } catch (e) {
         if ((e as Error)?.name === 'AbortError') return;

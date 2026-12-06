@@ -74,7 +74,7 @@ export function publicUser(u: UserRow) {
     balance: Number(u.balance_cents) / 100,
     excludedUntil: u.excluded_until ? new Date(u.excluded_until).toISOString() : null,
     createdAt: new Date(u.created_at).toISOString(),
-    memberId: `BET62-${String(u.id).padStart(6, '0')}`,
+    memberId: `BETFLEX-${String(u.id).padStart(6, '0')}`,
     prefs: u.prefs ?? {},
     iban: u.iban,
     ibanName: u.iban_name,

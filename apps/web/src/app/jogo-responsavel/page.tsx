@@ -220,7 +220,7 @@ export default function JogoResponsavelPage() {
               <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
                 <Card className="border-bet62-primary/30 bg-bet62-primary/5 h-full">
                   <CardContent className="p-6 md:p-7 space-y-5">
-                    <Badge variant="blue" className="px-3 py-1 text-xs uppercase tracking-widest"><CheckCircle2 size={12} /> Como agimos nós · 10 compromissos BET62</Badge>
+                    <Badge variant="blue" className="px-3 py-1 text-xs uppercase tracking-widest"><CheckCircle2 size={12} /> Como agimos nós · 10 compromissos BETFLEX</Badge>
                     <h2 className="text-2xl md:text-3xl font-black tracking-tight">
                       Nós não ganhamos com o teu problema.
                     </h2>
@@ -283,7 +283,7 @@ export default function JogoResponsavelPage() {
                         Precisas de ajuda para ativar limites ou fechar a conta? Estamos aqui 24h.
                       </h3>
                       <p className="mt-3 text-sm md:text-base text-white/65 leading-relaxed max-w-3xl">
-                        Chat ao vivo (ícone canto inferior direito), email support@bet62.example ou departamento JR dedicado.
+                        Chat ao vivo (ícone canto inferior direito), email support@betflex.example ou departamento JR dedicado.
                         Não há vergonha nenhuma — proteger-te é a nossa prioridade número um.
                       </p>
                     </div>

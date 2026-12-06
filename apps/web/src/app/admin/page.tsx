@@ -1,6 +1,6 @@
 'use client';
 
-// Painel de administração no modelo do Bet62Novo (só o modelo; as cores são as do BET62):
+// Painel de administração no modelo do Bet62Novo (só o modelo; as cores são as do BETFLEX):
 // entrada com escudo e logótipo; menu lateral (Operações / Avançado) no PC, gaveta e menu inferior
 // no telemóvel; barra de topo com o título da secção e "Atualizar"; Visão Geral com cartões,
 // volume dos últimos 7 dias e distribuição das apostas.
@@ -15,12 +15,15 @@ import {
   DollarSign,
   Eye,
   EyeOff,
+  Gavel,
   LayoutDashboard,
   ListChecks,
   Loader2,
   LogOut,
   Menu,
   Plug,
+  Radar,
+  Server,
   RefreshCw,
   Search,
   Settings,
@@ -32,13 +35,17 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { BetbyExplorer, IntegrationsCard } from './Explorer';
+import { TrackerSizeCard } from './TrackerSizeCard';
 import { PlayersCard } from './PlayersCard';
+import { SettlementCard } from './SettlementCard';
+import { MirrorCard } from './MirrorCard';
+import { FeedDiagCard } from './FeedDiagCard';
 import { SoftbetStatusCard } from './SoftbetStatusCard';
-import { WidgetDiscoverCard } from './WidgetDiscoverCard';
-import { WidgetSizesCard } from './WidgetSizesCard';
+import { BETBY_CONFIG, eventTitle, feedUrl, useBetbyFeed, type BetbyFeed } from '../../lib/betby';
 import { cn, formatCurrencyEUR as eur } from '../../lib/utils';
 
-type TabId = 'dashboard' | 'users' | 'bets' | 'integrations';
+type TabId = 'dashboard' | 'users' | 'bets' | 'settlement' | 'integrations' | 'tracker' | 'betby';
 
 const ADMIN_VERSION = 'v2.1';
 const panel = 'rounded-xl border border-bet62-border bg-bet62-surface';
@@ -74,11 +81,10 @@ function Dashboard({ stats, onGo }: { stats: Stats | null; onGo: (t: TabId) => v
   const maxVol = Math.max(0, ...stats.chart.map((r) => r.volume));
   return (
     <div className="space-y-6">
-      <p className="rounded-lg border border-bet62-border bg-bet62-surface p-3 text-xs text-white/55">Os indicadores de apostas abaixo refletem os bilhetes locais anteriores. As apostas e liquidações novas são geridas pela Softbet.</p>
       {stats.bets.review > 0 && (
-        <button onClick={() => onGo('bets')} className="flex w-full items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-left hover:bg-amber-500/15">
+        <button onClick={() => onGo('settlement')} className="flex w-full items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-left hover:bg-amber-500/15">
           <AlertCircle size={18} className="shrink-0 text-amber-400" />
-          <span className="text-sm font-medium text-amber-300">{stats.bets.review} bilhete(s) local(is) antigo(s) em análise</span>
+          <span className="text-sm font-medium text-amber-300">{stats.bets.review} bilhete(s) em análise a aguardar decisão na Liquidação</span>
           <ChevronRight size={16} className="ml-auto shrink-0 text-amber-400" />
         </button>
       )}
@@ -213,6 +219,39 @@ function BetsTab({ reloadKey }: { reloadKey: number }) {
   );
 }
 
+// Diagnóstico das URLs da BETBY, lidas no navegador de quem abre esta página.
+function FeedCard({ feed }: { feed: BetbyFeed }) {
+  const { events, dictionaries, loading, error, updatedAt, reload } = useBetbyFeed(feed);
+  const withNames = events.filter((e) => e.desc?.competitors?.length).length;
+  const withOdds = events.filter((e) => Object.keys(e.markets).length).length;
+  const withScore = events.filter((e) => e.score).length;
+  const sample = events.find((e) => e.desc?.competitors?.length && Object.keys(e.markets).length) ?? events[0];
+  const ok = !error && events.length > 0;
+  return (
+    <div className={cn(panel, 'space-y-3 p-5 text-sm', error && 'border-bet62-primary/50')}>
+      <div className="flex flex-wrap items-center gap-2">
+        {ok ? <CheckCircle2 size={18} className="text-emerald-400" /> : <AlertTriangle size={18} className="text-bet62-primary" />}
+        <span className="font-bold uppercase tracking-wide">{feed}</span>
+        <span className={cn('rounded px-2 py-0.5 text-xs font-medium', error ? 'bg-rose-500/15 text-rose-400' : 'bg-emerald-500/15 text-emerald-400')}>{loading ? 'a ler…' : error ? 'erro' : 'ok'}</span>
+        <span className="text-white/50">{events.length} jogos</span>
+        <button className="ml-auto rounded-lg p-1.5 text-white/60 hover:text-white" onClick={() => void reload()} aria-label="Atualizar"><RefreshCw size={14} /></button>
+      </div>
+      <p className="break-all font-mono text-xs text-white/50">{feedUrl(feed, 0)}</p>
+      {error && <pre className="whitespace-pre-wrap rounded-xl border border-bet62-border bg-bet62-bg p-3 text-xs text-white/70">{error}</pre>}
+      <p className="text-white/80">
+        com nomes: <b>{withNames}</b> · com odds: {withOdds} · com placar: {withScore} · desportos: {Object.keys(dictionaries.sports).length} · torneios: {Object.keys(dictionaries.tournaments).length}
+      </p>
+      {sample && (
+        <details>
+          <summary className="cursor-pointer text-white/60">Exemplo: {eventTitle(sample)}</summary>
+          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all font-mono text-xs text-white/60">{JSON.stringify(sample, null, 1).slice(0, 3000)}</pre>
+        </details>
+      )}
+      <p className="text-xs text-white/40">Atualizado: {updatedAt ? updatedAt.toLocaleTimeString('pt-PT') : '—'}</p>
+    </div>
+  );
+}
+
 // ---------- entrada ----------
 
 function Login({ onDone }: { onDone: () => void }) {
@@ -237,7 +276,7 @@ function Login({ onDone }: { onDone: () => void }) {
           <div className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-bet62-primary/30 bg-bet62-primary/20">
             <ShieldCheck className="text-bet62-primary" size={28} />
           </div>
-          <div className="mb-1 text-3xl font-black italic tracking-tighter"><span>BET</span><span className="text-bet62-primary">62</span></div>
+          <div className="mb-1 text-3xl font-black italic tracking-tighter"><span>BET</span><span className="text-bet62-primary">FLEX</span></div>
           <p className="text-sm text-white/50">Painel Administrativo</p>
         </div>
         <form onSubmit={(e) => void submit(e)} className={cn(panel, 'space-y-4 rounded-2xl p-6')}>
@@ -306,8 +345,11 @@ export default function AdminPage() {
   const tabs: { id: TabId; icon: React.ReactNode; label: string; title: string; badge?: number | null; section: 'core' | 'pro' }[] = [
     { id: 'dashboard', icon: <LayoutDashboard size={18} />, label: 'Dashboard', title: 'Visão Geral', section: 'core' },
     { id: 'users', icon: <Users size={18} />, label: 'Utilizadores', title: 'Utilizadores', section: 'core' },
-    { id: 'bets', icon: <ListChecks size={18} />, label: 'Bilhetes locais', title: 'Bilhetes locais antigos', section: 'core' },
-    { id: 'integrations', icon: <Plug size={18} />, label: 'Integrações', title: 'Integrações (Softbet e DATA.BET)', section: 'pro' },
+    { id: 'bets', icon: <ListChecks size={18} />, label: 'Apostas', title: 'Apostas', section: 'core' },
+    { id: 'settlement', icon: <Gavel size={18} />, label: 'Liquidação', title: 'Liquidação', badge: stats?.bets?.review || null, section: 'core' },
+    { id: 'integrations', icon: <Plug size={18} />, label: 'Integrações', title: 'Integrações do servidor', section: 'pro' },
+    { id: 'tracker', icon: <Settings size={18} />, label: 'Minicampo', title: 'Minicampo', section: 'pro' },
+    { id: 'betby', icon: <Radar size={18} />, label: 'BETBY', title: 'Explorador BETBY', section: 'pro' },
   ];
   const current = tabs.find((t) => t.id === tab)!;
   const go = (t: TabId) => {
@@ -328,7 +370,7 @@ export default function AdminPage() {
       <div className="flex items-center justify-between border-b border-bet62-border p-4">
         <div className="text-xl font-black italic tracking-tighter">
           <span>BET</span>
-          <span className="text-bet62-primary">62</span>
+          <span className="text-bet62-primary">FLEX</span>
           <span className="ml-2 text-xs font-normal not-italic text-white/50">Admin</span>
           <span className="ml-1 rounded bg-bet62-primary/20 px-1 text-[10px] font-bold not-italic text-bet62-primary">{ADMIN_VERSION}</span>
         </div>
@@ -358,7 +400,7 @@ export default function AdminPage() {
         ))}
       </nav>
       <div className="border-t border-bet62-border p-3">
-        <div className="mb-2 truncate px-2 font-mono text-[11px] text-white/40">Sportsbook: Softbet</div>
+        <div className="mb-2 truncate px-2 font-mono text-[11px] text-white/40">{BETBY_CONFIG.brandId}</div>
         <button onClick={() => void logout()} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/50 transition-colors hover:bg-bet62-primary/10 hover:text-bet62-primary">
           <LogOut size={18} /> <span>Sair</span>
         </button>
@@ -410,8 +452,31 @@ export default function AdminPage() {
           )}
           {tab === 'dashboard' && !(statsError && !stats) && <Dashboard stats={stats} onGo={go} />}
           {tab === 'users' && <PlayersCard key={reloadKey} />}
-          {tab === 'bets' && <><p className="rounded-lg border border-bet62-border bg-bet62-surface p-3 text-xs text-white/55">Este histórico contém bilhetes locais anteriores. As apostas Softbet e a liquidação atual estão no sportsbook e no painel Softbet.</p><BetsTab reloadKey={reloadKey} /></>}
-          {tab === 'integrations' && <><SoftbetStatusCard key={reloadKey} /><WidgetSizesCard key={`s${reloadKey}`} /><WidgetDiscoverCard key={`w${reloadKey}`} /></>}
+          {tab === 'bets' && <BetsTab reloadKey={reloadKey} />}
+          {/* A Liquidação fica sempre montada (escondida nas outras secções): é ela que lê a BETBY
+              e envia resultados e odds ao servidor enquanto o painel está aberto. */}
+          <div className={tab === 'settlement' ? 'space-y-6' : 'hidden'}>
+            <MirrorCard />
+            <SettlementCard />
+          </div>
+          {tab === 'integrations' && (
+            <>
+              <div className={cn(panel, 'break-all p-4 font-mono text-xs text-white/70')}>
+                base: {BETBY_CONFIG.baseUrl} · brand: {BETBY_CONFIG.brandId} · locale: {BETBY_CONFIG.locale}
+              </div>
+              <IntegrationsCard key={reloadKey} />
+              <SoftbetStatusCard key={`sb${reloadKey}`} />
+            </>
+          )}
+          {tab === 'tracker' && <TrackerSizeCard key={reloadKey} />}
+          {tab === 'betby' && (
+            <>
+              <FeedDiagCard />
+              <BetbyExplorer />
+              <FeedCard feed="live" />
+              <FeedCard feed="prematch" />
+            </>
+          )}
         </div>
       </main>
 
@@ -420,11 +485,11 @@ export default function AdminPage() {
         {([
           ['dashboard', <LayoutDashboard key="d" size={20} />, 'Início'],
           ['users', <Users key="u" size={20} />, 'Users'],
-          ['bets', <ListChecks key="b" size={20} />, 'Histórico'],
-          ['integrations', <Plug key="i" size={20} />, 'Integr.'],
+          ['bets', <ListChecks key="b" size={20} />, 'Apostas'],
+          ['settlement', <Gavel key="s" size={20} />, 'Liquidação'],
         ] as const).map(([id, icon, label]) => (
           <button key={id} onClick={() => go(id)} className={cn('relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition-colors', tab === id ? 'text-bet62-primary' : 'text-white/50')}>
-            {id === 'bets' && stats?.bets?.review ? (
+            {id === 'settlement' && stats?.bets?.review ? (
               <span className="absolute right-[calc(50%-14px)] top-1.5 flex h-[14px] min-w-[14px] items-center justify-center rounded-full bg-bet62-primary px-0.5 text-[9px] font-bold text-onbrand">{stats.bets.review}</span>
             ) : null}
             {icon}

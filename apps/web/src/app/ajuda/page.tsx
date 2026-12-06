@@ -50,7 +50,7 @@ const FAQs: Record<string, FaqItem[]> = {
     { q: 'Depósito MB WAY ainda não caiu?', a: 'Confirmação instantânea (geralmente <30s). Se demorar mais de 5min, o pedido foi cancelado pela tua app bancária. Tenta novamente: 1) valor exato 2) telemóvel correto 3) sem espaço no nome.' },
     { q: 'Referência Multibanco expirou?', a: 'Referências são válidas 7 dias. Após isso basta gerar nova na Área de Cliente → Carteira → Depósito → Multibanco. NÃO pagues referências expiradas (pagamento recusado e demora 5-7 dias úteis devolução por parte do SIBS).' },
     { q: 'Cartão recusado 3D Secure?', a: 'Motivos comuns: 1) 3DS cancelado no teu banco, 2) limite online desativado, 3) cartão pré-pago internacional (recomendamos Visa/Mastercard clássico), 4) país emissor ≠ país registado. Contacta o teu banco.' },
-    { q: 'Há taxa de depósito?', a: 'Taxa 0% em TODOS os métodos. A BET62 não cobra comissões. Eventuais taxas de conversão cambial são exclusivamente do teu banco (cartão internacional).' },
+    { q: 'Há taxa de depósito?', a: 'Taxa 0% em TODOS os métodos. A BETFLEX não cobra comissões. Eventuais taxas de conversão cambial são exclusivamente do teu banco (cartão internacional).' },
     { q: 'Aceitam Bitcoin / cripto?', a: 'Apenas USDC (Polygon) para tiers Afiliados Ouro. Para jogadores comuns: apenas métodos fiat (cartão, transferências, carteiras digitais MB WAY, Pix).' },
     { q: 'Depósito de outra pessoa?', a: 'PROIBIDO: depósitos devem ser sempre de uma conta/método em nome próprio, igual ao titular KYC. Depósitos terceiros são rejeitados e valor devolvido deduzido taxa anti-branqueamento 5%.' },
   ],
@@ -64,7 +64,7 @@ const FAQs: Record<string, FaqItem[]> = {
   ],
   bonus: [
     { q: 'Como funciona o bónus 100% até €20?', a: 'Depósito ≥€10 → recebe +100% valor bónus até €20. Rollover = 5x sobre valor do BÓNUS, odd ≥1.50, em 7 dias. Dinheiro real É sempre levantável em qualquer altura (bónus separado em carteira bónus).' },
-    { q: 'Rollover é sobre depósito + bónus?', a: 'NUNCA. Rollover BET62 é sempre SOBRE BÓNUS, nunca sobre o teu dinheiro real. Somos transparentes — é um dos diferenciais.' },
+    { q: 'Rollover é sobre depósito + bónus?', a: 'NUNCA. Rollover BETFLEX é sempre SOBRE BÓNUS, nunca sobre o teu dinheiro real. Somos transparentes — é um dos diferenciais.' },
     { q: 'Posso cancelar um bónus ativo?', a: 'Sim, a qualquer momento em Carteira → Bónus ativos → Cancelar. Ao cancelar, o saldo bónus é removido (0) mas o teu dinheiro real fica intacto.' },
     { q: 'Freebet expira?', a: 'Sim. Prazo padrão 7 dias calendário a partir do momento do crédito. Odd mínima freebet = 1.50. Freebet não paga stake, só lucro.' },
     { q: 'Porque o meu bónus foi removido?', a: 'Causas comuns: 1) 2 contas (multi-account), 2) surebets em escala / matched betting profissional, 3) VPN/IP Tor, 4) bónus expirado sem completar rollover, 5) violação termos.' },
@@ -86,10 +86,10 @@ const FAQs: Record<string, FaqItem[]> = {
   cashout: [
     { q: 'Porque desapareceu o botão cash-out?', a: 'Mercado em volatilidade extrema (golo, lance, último minuto), mercado suspenso temporariamente pelo provider, ou aposta em risco suspeita. Volta < 30 segundos normalmente.' },
     { q: 'Cash-out parcial funciona com freebet?', a: 'Apenas cash-out TOTAL em freebets. Cash-out PARCIAL é exclusivo para apostas com dinheiro real.' },
-    { q: 'Valor cash-out é justo?', a: 'Valor cash-out = odd atual da tua aposta × probabilidade ao vivo. Usamos feed direto do provider, sem markup BET62.' },
+    { q: 'Valor cash-out é justo?', a: 'Valor cash-out = odd atual da tua aposta × probabilidade ao vivo. Usamos feed direto do provider, sem markup BETFLEX.' },
   ],
   kyc: [
-    { q: 'Quais documentos aceitam para KYC L1?', a: 'Frente + verso BI / Passaporte válido (menos 3 meses), comprovativo morada (água, luz, gás, internet, extrato bancário) EM NOME PRÓPRIO, emitido há < 3 meses, e selfie a segurar o documento + papel com "BET62 + data" escrito manualmente.' },
+    { q: 'Quais documentos aceitam para KYC L1?', a: 'Frente + verso BI / Passaporte válido (menos 3 meses), comprovativo morada (água, luz, gás, internet, extrato bancário) EM NOME PRÓPRIO, emitido há < 3 meses, e selfie a segurar o documento + papel com "BETFLEX + data" escrito manualmente.' },
     { q: 'Quanto tempo demora validação KYC?', a: 'Média atual: 12 min (automático Sumsub / Onfido). Casos complexos (documentos de países lusófonos ex. Brasil, Angola): até 4h úteis. Validação manual 24/7.' },
     { q: 'KYC L2 adicional, o que é?', a: 'Para limites acima de €10.000/mês: comprovativo de origem de fundos: 3 últimos extratos bancários, IRS / declaração de rendimentos, holerite, ou recibo de venda de ativos.' },
     { q: 'Porque a minha conta está limitada / restringida?', a: '90% das vezes: falta completar KYC L1 após primeiro levantamento. Causa restante: deteção padrão risco fraude (VPN + IP suspeito, multi-conta, etc.). Fala com apoio em 10 min resolve.' },
@@ -320,7 +320,7 @@ export default function AjudaPage() {
                         <Mail size={20} className="text-bet62-primary shrink-0 mt-0.5" />
                         <div>
                           <p className="text-[11px] uppercase tracking-widest font-bold text-white/50">Email</p>
-                          <p className="font-bold tracking-tight text-white font-mono">support@bet62.example</p>
+                          <p className="font-bold tracking-tight text-white font-mono">support@betflex.example</p>
                           <p className="text-xs text-white/55 mt-1">Ticket resolvido &lt; 2h útil</p>
                         </div>
                       </CardContent>

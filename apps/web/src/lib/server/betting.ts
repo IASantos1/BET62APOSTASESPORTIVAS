@@ -1,11 +1,12 @@
 import { tx } from './db';
 import { InsufficientFunds, moveBalance } from './wallet';
 import type { UserRow } from './auth';
-import { checkLeg } from './databet/feed';
+import { currentPrice } from './winhouse/view';
+import { checkLeg, feedHealthy } from './betby-feed';
 
-// Colocação de apostas. A odd vem do navegador; o servidor confirma-a lendo o feed da DATA.BET (a
-// mesma fonte que alimenta o quadro), por isso: limites de valor e de ganho, odd atual confirmada e
-// bilhetes acima dos limites de revisão ficam "Em análise" até o operador os aprovar.
+// Colocação de apostas. A odd vem do navegador (o servidor não consegue ler a BETBY), por isso:
+// limites de valor e de ganho, e bilhetes acima dos limites de revisão ficam "Em análise" até o
+// operador os aprovar na página Liquidação (onde o navegador do admin mostra a odd atual da BETBY).
 /** Espera das apostas ao vivo antes de confirmar (lances perigosos suspendem as odds nesse tempo). */
 export const LIVE_DELAY_MS = Number(process.env.LIVE_BET_DELAY_MS ?? 4000);
 
@@ -32,13 +33,13 @@ export interface LegInput {
   marketName: string;
   outcomeName: string;
   odds: number;
-  /** O jogo no site (nas múltiplas, uma seleção por jogo). */
+  /** O jogo no site (um jogo WinHouse com mercados BETBY tem dois ids de fornecedor). */
   gameId?: string;
 }
 
 export class BetError extends Error {}
 
-/** A odd do servidor (DATA.BET) mudou: o boletim mostra as novas. */
+/** Odds do WinHouse que mudaram (o servidor confirma-as ao apostar): o boletim mostra as novas. */
 export class OddsChanged extends BetError {
   changed: { index: number; odds: number }[];
   constructor(changed: { index: number; odds: number }[]) {
@@ -47,33 +48,30 @@ export class OddsChanged extends BetError {
   }
 }
 
+export const isWhEvent = (id: string) => id.startsWith('wh');
+
 const BUILDER_FACTOR = 0.9;
 
 const str = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
 
-/** Id de jogo da DATA.BET: "10:uuid" ou numérico. */
-const EVENT_ID = /^(?:\d+:[A-Za-z0-9-]{1,60}|\d{3,30})$/;
-/** Id de mercado/seleção: canónico do site (numérico) ou o id da DATA.BET. */
-const ITEM_ID = /^[A-Za-z0-9_-]{1,64}$/;
-
 export function cleanLeg(raw: Record<string, unknown>): LegInput {
   const leg: LegInput = {
-    eventId: str(raw.eventId, 80),
+    eventId: str(raw.eventId, 40),
     eventName: str(raw.eventName ?? raw.match, 200),
     sport: str(raw.sport, 30),
     sportId: raw.sportId == null ? null : str(raw.sportId, 10),
     startTime: Number.isFinite(Number(raw.startTime)) && raw.startTime !== null ? Number(raw.startTime) : null,
-    marketId: str(raw.marketId, 64),
+    marketId: str(raw.marketId, 20),
     variant: str(raw.variant, 120),
-    outcomeId: str(raw.outcomeId, 64),
+    outcomeId: str(raw.outcomeId, 60),
     marketName: str(raw.marketName, 200),
     outcomeName: str(raw.outcomeName ?? raw.label, 200),
     odds: Math.round(Number(raw.odds) * 1000) / 1000,
-    gameId: raw.gameId == null ? undefined : str(raw.gameId, 80),
+    gameId: raw.gameId == null ? undefined : str(raw.gameId, 40),
   };
-  // Jogo (DATA.BET) e mercados/seleções (canónicos do site ou do provedor).
-  if (!EVENT_ID.test(leg.eventId) || !ITEM_ID.test(leg.marketId) || !ITEM_ID.test(leg.outcomeId)) throw new BetError('Seleção inválida.');
-  if (leg.gameId !== undefined && !EVENT_ID.test(leg.gameId)) leg.gameId = undefined;
+  // Jogos BETBY: id numérico; jogos WinHouse: "wh" + id (mercados sem equivalente BETBY: "wh" + id).
+  if (!/^(wh)?\d{3,30}$/.test(leg.eventId) || !/^(wh)?\d{1,10}$/.test(leg.marketId) || !leg.outcomeId) throw new BetError('Seleção inválida.');
+  if (leg.gameId !== undefined && !/^(wh)?\d{3,30}$/.test(leg.gameId)) leg.gameId = undefined;
   if (!leg.eventName || !leg.marketName || !leg.outcomeName) throw new BetError('Seleção incompleta.');
   if (!(leg.odds > 1) || leg.odds > 1000) throw new BetError(`Odd inválida em ${leg.eventName}.`);
   return leg;
@@ -103,21 +101,36 @@ export async function placeBets(user: UserRow, kind: 'single' | 'multiple' | 'bu
   }
   // Ao vivo, como nas casas de apostas: o servidor espera LIVE_DELAY_MS e só então confirma — uma
   // seleção que entretanto ficou suspensa (lance perigoso, VAR, golo) é recusada.
-  // A espera não depende do feed: a confirmação lê o evento ao DATA.BET se o feed estiver parado.
-  if (legs.some((l) => l.startTime && l.startTime <= now)) {
+  if (legs.some((l) => l.startTime && l.startTime <= now) && (feedHealthy('live') || legs.some((l) => isWhEvent(l.eventId)))) {
     await new Promise((r) => setTimeout(r, LIVE_DELAY_MS));
   }
-  // O servidor lê a odd atual ao feed da DATA.BET (não confia na do navegador). Odd mais baixa agora →
-  // o boletim mostra a nova; mais alta → fica a que o jogador viu. Suspensa / mercado fechado → recusa.
+  // O servidor lê a odd atual (não confia na do navegador): WinHouse (o coletor) e BETBY (o feed
+  // lido pelo servidor). Odd mais baixa agora → o boletim mostra a nova; mais alta → fica a que o
+  // jogador viu. Suspensa / mercado fechado → recusa.
   const changed: { index: number; odds: number }[] = [];
   const confirmed = new Set<number>();
   for (const [index, l] of legs.entries()) {
-    const c = await checkLeg(l.eventId, l.marketId, l.variant, l.outcomeId, !!l.startTime && l.startTime <= now);
-    if (c.ok === false) throw new BetError(`${l.eventName}: ${l.outcomeName} — ${c.message}. Escolha de novo.`);
-    if (c.ok === true) {
+    if (isWhEvent(l.eventId)) continue;
+    const c = checkLeg(l.eventId, l.marketId, l.variant, l.outcomeId, !!l.startTime && l.startTime <= Date.now());
+    if ('message' in c) throw new BetError(`${l.eventName}: ${l.outcomeName} — ${c.message}. Escolha de novo.`);
+    if ('price' in c) {
       if (c.price < l.odds - 1e-9) changed.push({ index, odds: c.price });
       confirmed.add(index);
     }
+  }
+  for (const [index, l] of legs.entries()) {
+    if (!isWhEvent(l.eventId)) continue;
+    confirmed.add(index);
+    const { row, price } = await currentPrice(l.eventId.slice(2), l.marketId, l.variant, l.outcomeId);
+    if (!row || (row.status !== 'live' && row.status !== 'scheduled')) throw new BetError(`${l.eventName}: jogo terminado ou indisponível.`);
+    if (row.status === 'scheduled' && new Date(row.start_time).getTime() < now - 2 * 60_000) throw new BetError(`${l.eventName}: o jogo está a começar. Aposte no ao vivo.`);
+    if (price === null) throw new BetError(`${l.eventName}: ${l.outcomeName} está suspenso ou fechado.`);
+    if (price < l.odds - 1e-9) changed.push({ index, odds: price });
+    // Dados do jogo vindos do servidor (o jogo pode ter mudado de id ao passar a ao vivo).
+    l.eventId = `wh${row.id}`;
+    l.eventName = `${row.home} - ${row.away}`.slice(0, 200);
+    l.sport = row.sport;
+    l.startTime = new Date(row.start_time).getTime();
   }
   if (changed.length) throw new OddsChanged(changed);
   const confirmedLegs = new Set([...confirmed].map((i) => legs[i]));
@@ -157,7 +170,7 @@ export async function placeBets(user: UserRow, kind: 'single' | 'multiple' | 'bu
           `INSERT INTO bets (user_id, kind, stake_cents, odds, potential_cents, status, note, odds_check, odds_check_note) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
           [
             user.id, t.length > 1 ? kind : 'single', stakeCents, odds, potential, needsReview ? 'review' : 'open', needsReview ? 'Acima do limite de revisão' : null,
-            // Todas as seleções confirmadas pelo feed da DATA.BET → odds confirmadas.
+            // Todas as seleções confirmadas pelo servidor (WinHouse / feed BETBY) → odds confirmadas.
             t.every((l) => confirmedLegs.has(l)) ? 'ok' : 'pending',
             t.every((l) => confirmedLegs.has(l)) ? 'Confirmadas pelo servidor ao apostar' : null,
           ],

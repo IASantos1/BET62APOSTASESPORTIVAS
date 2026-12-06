@@ -35,15 +35,15 @@ const DEPTS = [
   { id: 'pagamentos', icon: BadgeDollarSign, name: 'Pagamentos & Carteira', desc: 'Depósitos, levantamentos, KYC, referências, taxas.', hours: '24/7', sla: '< 30 min caso urgente' },
   { id: 'jr', icon: HeartHandshake, name: 'Jogo Responsável', desc: 'Ativar limites, exclusão, reality checks, buddy program.', hours: '24/7 · Linha dedicada', sla: '< 5 min prioritário' },
   { id: 'dpo', icon: ShieldAlert, name: 'DPO · Privacidade RGPD', desc: 'Direitos acesso, portabilidade, apagamento, reclamação DPO.', hours: 'Comercial 9-18h PT', sla: '10 dias úteis resposta legal' },
-  { id: 'partners', icon: Megaphone, name: 'Parcerias · Afiliados · Patrocínios', desc: 'Programa BET62 Partners, patrocínios equipas, media buys.', hours: '9-18h PT', sla: '< 24h resposta' },
+  { id: 'partners', icon: Megaphone, name: 'Parcerias · Afiliados · Patrocínios', desc: 'Programa BETFLEX Partners, patrocínios equipas, media buys.', hours: '9-18h PT', sla: '< 24h resposta' },
   { id: 'careers', icon: Briefcase, name: 'RH · Candidaturas', desc: 'Enviar CV, carta motivação, vagas em aberto.', hours: '9-18h PT', sla: '< 7 dias resposta' },
 ];
 
 const SOCIAL = [
   { name: 'Instagram DMs', handle: '@bet62oficial', href: '#', color: 'from-pink-500/20 to-orange-500/10', textColor: 'text-pink-300' },
-  { name: 'Twitter / X', handle: '@BET62_PT', href: '#', color: 'from-sky-500/20 to-slate-500/10', textColor: 'text-sky-300' },
+  { name: 'Twitter / X', handle: '@BETFLEX_PT', href: '#', color: 'from-sky-500/20 to-slate-500/10', textColor: 'text-sky-300' },
   { name: 'Facebook Messenger', handle: 'facebook.com/bet62oficial', href: '#', color: 'from-blue-500/20 to-indigo-500/10', textColor: 'text-blue-300' },
-  { name: 'Telegram', handle: 't.me/BET62_Oficial', href: '#', color: 'from-cyan-500/20 to-sky-500/10', textColor: 'text-cyan-300' },
+  { name: 'Telegram', handle: 't.me/BETFLEX_Oficial', href: '#', color: 'from-cyan-500/20 to-sky-500/10', textColor: 'text-cyan-300' },
 ];
 
 export default function ContactoPage() {
@@ -143,7 +143,7 @@ export default function ContactoPage() {
                         <Mail size={22} className="text-bet62-primary shrink-0 mt-0.5" />
                         <div className="min-w-0">
                           <p className="text-[11px] uppercase tracking-widest text-white/45 font-bold">Email · Geral</p>
-                          <p className="font-mono font-black text-white text-lg truncate">support@bet62.example</p>
+                          <p className="font-mono font-black text-white text-lg truncate">support@betflex.example</p>
                           <p className="text-xs text-white/50 mt-1">Resposta média 2h útil · Ticket automático</p>
                         </div>
                       </CardContent>

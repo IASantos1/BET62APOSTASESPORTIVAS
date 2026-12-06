@@ -1,4 +1,4 @@
-// Service worker da app instalada (PWA): torna o BET62 instalável e abre-o sem ligação.
+// Service worker da app instalada (PWA): torna o BETFLEX instalável e abre-o sem ligação.
 // - Páginas: sempre da rede; a última cópia só quando não há rede.
 // - /_next/static (ficheiros com hash, nunca mudam): da cache, depois da rede.
 // - Odds (BETBY), /api e /admin: nunca passam pela cache.
@@ -22,7 +22,7 @@ self.addEventListener('message', (e) => {
   if (e.data === 'skip-waiting') self.skipWaiting();
 });
 
-const OFFLINE = `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BET62</title></head>
+const OFFLINE = `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>BETFLEX</title></head>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0e17;color:#fff;font-family:system-ui,sans-serif;text-align:center">
 <div><p style="font-size:28px;font-weight:900;margin:0">BET<span style="color:#e11d48">62</span></p><p>Sem ligação à internet.</p><p style="opacity:.7">Volte a tentar quando estiver ligado.</p></div></body></html>`;
 

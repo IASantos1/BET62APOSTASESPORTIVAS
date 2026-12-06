@@ -6,6 +6,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '../../stores/auth.store';
+import { TrackerFrame } from './TrackerFrame';
 import { Ticket, X, Trash2 } from 'lucide-react';
 import { useBoard, type BetPick, type BoardEvent } from '../../lib/board';
 import { SourceBadge } from './SourceBadge';
@@ -33,9 +34,11 @@ function SlipBody() {
     for (const pick of legs) {
       const event = gameOf(events, pick);
       const outcome = event?.markets[pick.marketId]?.[pick.variant]?.[pick.outcomeId];
+      // Mercado WinHouse que o quadro não traz (só a página do jogo): o servidor confirma a odd ao apostar.
+      const serverChecked = pick.source === 'winhouse' && !event?.markets[pick.marketId];
       // Jogo que saiu do quadro (terminado) ou linha já decidida/fechada: não se pode apostar.
       if (!loading && !event) result.set(pick.key, 'Jogo terminado');
-      else if (event && !outcome) result.set(pick.key, 'Mercado fechado');
+      else if (event && !outcome && !serverChecked) result.set(pick.key, 'Mercado fechado');
       else if (outcome?.b === 1) result.set(pick.key, 'Suspenso');
       else if (outcome && Number(outcome.k) <= 1) result.set(pick.key, 'Indisponível');
     }
@@ -77,8 +80,8 @@ function SlipBody() {
             eventId: p.eventId,
             eventName: p.match,
             sport: p.sport,
-            sportId: gameOf(events, p)?.sportId ?? null,
-            // O jogo no site (a chave da seleção começa pelo id do jogo).
+            sportId: gameOf(events, p)?.betbySport ?? null,
+            // O jogo no site (um jogo WinHouse com mercados BETBY tem dois ids de fornecedor).
             gameId: p.key.split('|')[0],
             startTime: p.startTime,
             marketId: p.marketId,
@@ -181,7 +184,7 @@ function SlipBody() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-semibold truncate">{p.label}</p>
-                  <p className="flex items-center gap-1 text-xs text-white/50"><SourceBadge /><span className="truncate">{p.marketName}</span></p>
+                  <p className="flex items-center gap-1 text-xs text-white/50"><SourceBadge source={p.source ?? 'betby'} /><span className="truncate">{p.marketName}</span></p>
                   <p className="text-xs text-white/40 truncate">{p.match}</p>
                   {unavailable.has(p.key) && <p className="mt-1 text-xs font-semibold text-amber-300">{unavailable.get(p.key)} no feed atual</p>}
                 </div>
@@ -287,13 +290,17 @@ function StakeInput({ value, onChange }: { value: number; onChange: (v: number) 
 }
 
 export function BetSlip({
-  trackerNode,
+  trackerUrl,
   trackerActive,
   trackerWidthPx,
+  trackerHeightPx,
+  trackerScalePct,
 }: {
-  trackerNode?: React.ReactNode;
+  trackerUrl?: string | null;
   trackerActive?: boolean;
   trackerWidthPx?: number | null;
+  trackerHeightPx?: number | null;
+  trackerScalePct?: number | null;
 }) {
   const { open, setOpen, picks, builder } = useSlip();
   const count = builder ? builder.legs.length : picks.length;
@@ -310,8 +317,8 @@ export function BetSlip({
           {/* PC: o minicampo fica no topo da coluna, entre o menu superior e o boletim. */}
           {ready && trackerActive && (
             <div className="shrink-0 border-b border-bet62-border bg-bet62-bg">
-              {trackerNode ? (
-                trackerNode
+              {trackerUrl ? (
+                <TrackerFrame src={trackerUrl} title="Minicampo do jogo" mode="desktop" heightPx={trackerHeightPx} scalePct={trackerScalePct} />
               ) : (
                 <p className="p-3 text-xs text-white/60">Minicampo não disponível para este jogo.</p>
               )}

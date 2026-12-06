@@ -49,9 +49,9 @@ export function WalletSection() {
           </div>
         </div>
         <div className="rounded-2xl border border-bet62-border bg-bet62-surface/50 p-5">
-          <p className="text-sm text-white/60">Apostas e recibos</p>
-          <p className="mt-1 text-sm text-white/70">Consulte bilhetes em aberto, liquidações e cash out no sportsbook Softbet.</p>
-          <Link href="/conta/apostas" className="mt-4 inline-block text-sm font-semibold text-bet62-primary hover:underline">Abrir o histórico de apostas</Link>
+          <p className="text-sm text-white/60">Em apostas abertas</p>
+          <p className="font-mono text-3xl font-black">{formatCurrencyEUR(data.inPlay)}</p>
+          <Link href="/conta/apostas" className="mt-4 inline-block text-sm font-semibold text-bet62-primary hover:underline">Ver as minhas apostas</Link>
         </div>
       </div>
       <Panel title="Movimentos">

@@ -32,9 +32,9 @@ const PRESS_KIT = [
 ];
 
 const PRESS_CONTACTS = [
-  { icon: MessageSquare, label: 'Comunicação Social', value: 'press@bet62.example', sub: 'Resposta média: 2h úteis' },
-  { icon: Mail, label: 'Parcerias Comerciais', value: 'partners@bet62.example', sub: 'Eventos, patrocinios e campanhas' },
-  { icon: Users, label: 'Relações Públicas', value: 'pr@bet62.example', sub: 'Entrevistas e participação em media' },
+  { icon: MessageSquare, label: 'Comunicação Social', value: 'press@betflex.example', sub: 'Resposta média: 2h úteis' },
+  { icon: Mail, label: 'Parcerias Comerciais', value: 'partners@betflex.example', sub: 'Eventos, patrocinios e campanhas' },
+  { icon: Users, label: 'Relações Públicas', value: 'pr@betflex.example', sub: 'Entrevistas e participação em media' },
 ];
 
 const NEWS = [
@@ -42,7 +42,7 @@ const NEWS = [
     date: '2026-01-15',
     tag: 'LANÇAMENTO',
     color: 'pink' as const,
-    title: 'BET62 lança experiência Futebol ao vivo com dados da GOAL API',
+    title: 'BETFLEX lança experiência Futebol ao vivo com dados da GOAL API',
     desc: 'Mercados ao vivo para 18 ligas top europeias com latência inferior a 3 segundos, placar automático e cash-out parcial.',
   },
   {
@@ -63,7 +63,7 @@ const NEWS = [
     date: '2025-05-04',
     tag: 'REGULAÇÃO',
     color: 'outline' as const,
-    title: 'BET62 completa auditoria KPMG de fundos segregados para jogadores',
+    title: 'BETFLEX completa auditoria KPMG de fundos segregados para jogadores',
     desc: 'Relatório confirma custódia de 100% dos depósitos em contas separadas de exploração.',
   },
 ];
@@ -94,10 +94,10 @@ export default function ImprensaPage() {
                 <CardContent className="p-8 md:p-12 grid md:grid-cols-[1.3fr_1fr] gap-8 items-center">
                   <div>
                     <Badge variant="pink" className="mb-4 px-3 py-1 text-xs font-bold uppercase tracking-wider">
-                      <Volume2 size={12} /> Sala de Imprensa BET62
+                      <Volume2 size={12} /> Sala de Imprensa BETFLEX
                     </Badge>
                     <h1 className="text-4xl md:text-5xl font-black tracking-tight leading-[1.05]">
-                      Tudo o que precisas para <span className="text-bet62-primary">falar sobre a BET62.</span>
+                      Tudo o que precisas para <span className="text-bet62-primary">falar sobre a BETFLEX.</span>
                     </h1>
                     <p className="mt-5 text-white/65 text-base md:text-lg leading-relaxed max-w-xl">
                       Contactos de imprensa, brandbook oficial, press releases, media assets e fact-sheets 2026.
@@ -206,7 +206,7 @@ export default function ImprensaPage() {
                       </p>
                     </div>
                   </div>
-                  <Button asChild variant="primary" size="lg"><a href="mailto:press@bet62.example">press@bet62.example</a></Button>
+                  <Button asChild variant="primary" size="lg"><a href="mailto:press@betflex.example">press@betflex.example</a></Button>
                 </CardContent>
               </Card>
             </motion.section>

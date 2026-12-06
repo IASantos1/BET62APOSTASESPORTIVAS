@@ -127,7 +127,7 @@ export default function CookiesPage() {
                 <CardContent className="p-8 md:p-10 grid md:grid-cols-[1.25fr_1fr] gap-8 items-center">
                   <div>
                     <Badge variant="amber" className="mb-4 px-3 py-1 text-xs font-bold uppercase tracking-wider">
-                      <Cookie size={12} /> Tudo o que precisas saber sobre os cookies BET62
+                      <Cookie size={12} /> Tudo o que precisas saber sobre os cookies BETFLEX
                     </Badge>
                     <h1 className="text-4xl md:text-5xl font-black tracking-tight leading-[1.05]">
                       Cookies? Sim, mas só os que<span className="text-yellow-400"> realmente precisares.</span>

@@ -153,7 +153,7 @@ export default function CarreirasPage() {
             </motion.section>
 
             <section>
-              <h2 className="text-2xl md:text-3xl font-black tracking-tight mb-5">Porquê a BET62?</h2>
+              <h2 className="text-2xl md:text-3xl font-black tracking-tight mb-5">Porquê a BETFLEX?</h2>
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {PERKS.map((p, i) => {
                   const Icon = p.icon;
@@ -232,7 +232,7 @@ export default function CarreirasPage() {
                     </p>
                   </div>
                   <Button asChild size="xl" variant="glow" className="whitespace-nowrap md:justify-self-end">
-                    <a href="mailto:jobs@bet62.example?subject=Candidatura%20Espont%C3%A2nea%20BET62">jobs@bet62.example</a>
+                    <a href="mailto:jobs@betflex.example?subject=Candidatura%20Espont%C3%A2nea%20BETFLEX">jobs@betflex.example</a>
                   </Button>
                 </CardContent>
               </Card>

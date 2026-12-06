@@ -2,7 +2,6 @@
 
 // Minhas apostas (modelo do repositório bet): separadores Em aberto · Resolvidas · Cash Out ·
 // Anuladas com o número de bilhetes, e os bilhetes completos (ao vivo, cash out, partilhar).
-// Os bilhetes são os gravados pelo servidor (/api/bets), com as odds confirmadas pela DATA.BET.
 import * as React from 'react';
 import Link from 'next/link';
 import { Loader2 } from 'lucide-react';

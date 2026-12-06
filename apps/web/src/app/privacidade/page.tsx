@@ -28,7 +28,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 
 const RIGHTS = [
-  { icon: EyeOff, t: 'Direito de Acesso', d: 'Podes pedir cópia dos teus dados pessoais tratados pela BET62. Resposta gratuita em até 30 dias (GDPR art. 15).' },
+  { icon: EyeOff, t: 'Direito de Acesso', d: 'Podes pedir cópia dos teus dados pessoais tratados pela BETFLEX. Resposta gratuita em até 30 dias (GDPR art. 15).' },
   { icon: FileKey, t: 'Direito à Portabilidade', d: 'Exporta os teus dados (apostas, carteira, KYC) em formato machine-readable JSON / CSV (GDPR art. 20).' },
   { icon: ShieldCheck, t: 'Direito de Rectificação', d: 'Se os teus dados estiverem incompletos ou errados, podes corrigí-los sem justificação (GDPR art. 16).' },
   { icon: Lock, t: 'Direito ao Apagamento', d: '"Direito a ser esquecido". Pedes apagamento total da conta (exceto dados legais retidos por KYC/impostos 5+ anos).' },
@@ -201,9 +201,9 @@ export default function PrivacidadePage() {
                     <Badge variant="blue" className="px-3 py-1 text-xs uppercase tracking-widest"><UserCheck size={12} /> Pedido rápido</Badge>
                     <h3 className="text-xl font-black tracking-tight text-white">Canais para exercer direitos RGPD</h3>
                     <ul className="space-y-2 text-sm text-white/70">
-                      <li>· Email dedicado: <span className="font-mono font-bold">privacy@bet62.example</span></li>
+                      <li>· Email dedicado: <span className="font-mono font-bold">privacy@betflex.example</span></li>
                       <li>· Área de Cliente: Definições → Privacidade → Exportar / Apagar / Rectificar</li>
-                      <li>· Correio registado: BET62 AE · Triq il-Kbira 44, SLM1010 Sliema, Malta</li>
+                      <li>· Correio registado: BETFLEX AE · Triq il-Kbira 44, SLM1010 Sliema, Malta</li>
                     </ul>
                     <p className="text-xs text-white/50">Resposta obrigatória no prazo de 30 dias, extensível a 60 em casos complexos (art. 12 RGPD).</p>
                   </CardContent>
@@ -214,7 +214,7 @@ export default function PrivacidadePage() {
                     <h3 className="text-xl font-black tracking-tight text-white">Contacta o nosso DPO independente</h3>
                     <ul className="space-y-2 text-sm text-white/70">
                       <li>· Nome: Maria João Pimentel, Advogada (Ordem Advogados Nº 48219/L)</li>
-                      <li>· Email DPO: <span className="font-mono font-bold">dpo@bet62.example</span></li>
+                      <li>· Email DPO: <span className="font-mono font-bold">dpo@betflex.example</span></li>
                       <li>· Prazo resposta interna reclamações: 10 dias úteis</li>
                       <li>· Autoridade controlo (se não satisfeito): CNPD Portugal · cnpd.pt</li>
                     </ul>

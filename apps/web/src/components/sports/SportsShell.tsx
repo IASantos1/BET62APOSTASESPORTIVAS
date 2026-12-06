@@ -10,10 +10,10 @@ import { SportsTrackerContext } from './SportsTrackerContext';
 import { useSiteConfig } from '../../lib/site-config';
 
 export function SportsShell({ children }: { children: React.ReactNode }) {
-  const [trackerPanel, setTrackerPanel] = React.useState<{ node: React.ReactNode; active: boolean }>({ node: null, active: false });
+  const [trackerPanel, setTrackerPanel] = React.useState<{ url: string | null; active: boolean }>({ url: null, active: false });
   const config = useSiteConfig();
   const setTracker = React.useCallback(
-    (node: React.ReactNode, active: boolean) => setTrackerPanel({ node, active }),
+    (url: string | null, active: boolean) => setTrackerPanel({ url, active }),
     [],
   );
 
@@ -28,9 +28,11 @@ export function SportsShell({ children }: { children: React.ReactNode }) {
             <Footer />
           </main>
           <BetSlip
-            trackerNode={trackerPanel.node}
+            trackerUrl={trackerPanel.url}
             trackerActive={trackerPanel.active}
             trackerWidthPx={config?.trackerDesktopWidthPx}
+            trackerHeightPx={config?.trackerDesktopHeightPx}
+            trackerScalePct={config?.trackerDesktopScalePct}
           />
         </div>
       </SportsTrackerContext.Provider>

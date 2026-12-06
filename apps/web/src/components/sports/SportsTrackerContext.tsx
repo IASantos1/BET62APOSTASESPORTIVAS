@@ -2,12 +2,10 @@
 
 import * as React from 'react';
 
-// Minicampo do jogo aberto, mostrado no PC no topo da coluna do boletim (widget oficial da DATA.BET).
 interface SportsTrackerContextValue {
-  /** Minicampo do jogo aberto (iframe Genius ou widget DATA.BET). */
-  node: React.ReactNode;
+  url: string | null;
   active: boolean;
-  setTracker: (node: React.ReactNode, active: boolean) => void;
+  setTracker: (url: string | null, active: boolean) => void;
 }
 
 export const SportsTrackerContext = React.createContext<SportsTrackerContextValue | null>(null);
