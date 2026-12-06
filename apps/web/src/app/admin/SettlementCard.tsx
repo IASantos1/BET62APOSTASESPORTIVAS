@@ -6,7 +6,8 @@
 // resultado não resolve (cartões, cantos, marcadores…).
 import * as React from 'react';
 import { CheckCircle2, RefreshCw } from 'lucide-react';
-import { useBetbyFeed, type BetbyEvent } from '../../lib/betby';
+import { useBetbyFeed } from '../../lib/betby';
+import { ODDS_TOLERANCE, resultOf } from '../../lib/betby-result';
 import { cn, formatCurrencyEUR } from '../../lib/utils';
 
 interface Result {
@@ -30,8 +31,23 @@ interface OpenEvent {
 interface ReviewLeg { eventId: string; event: string; marketId: string; variant: string; outcomeId: string; market: string; outcome: string; odds: string | number }
 interface ReviewBet { id: string; kind: string; email: string; stake: number; odds: number; potential: number; createdAt: string; note: string | null; oddsCheck: string; legs: ReviewLeg[] }
 interface ManualLeg { id: string; betId: string; eventId: string; event: string; market: string; outcome: string; odds: number; score: string }
+interface WorkerStatus {
+  at: string | null;
+  ok: boolean;
+  error: string | null;
+  lastOkAt: string | null;
+  events: number;
+  seen: number;
+  decided: number;
+  voided: number;
+  prices: number;
+  checked: number;
+  missing: { eventId: string; event: string; startTime: string | null; lastScore: string | null; legs: number }[];
+  prematchAt: string | null;
+}
 interface Data {
   accounts: boolean;
+  server?: WorkerStatus | null;
   voided?: number;
   events?: OpenEvent[];
   review?: ReviewBet[];
@@ -41,29 +57,43 @@ interface Data {
   checks?: { id: string; legs: { eventId: string; marketId: string; variant: string; outcomeId: string; odds: string | number }[] }[];
 }
 
-/** Tolerância: a odd do bilhete pode estar até 2% acima da atual (a odd mexeu entre o clique e a leitura). */
-const ODDS_TOLERANCE = 1.02;
 
 const box = 'space-y-3 rounded-2xl border border-bet62-border bg-bet62-surface/50 p-5 text-sm';
 const btn = 'rounded-lg border border-bet62-border px-2.5 py-1 text-xs font-bold hover:bg-white/5 disabled:opacity-50';
 const input = 'w-14 rounded-lg border border-bet62-border bg-bet62-bg px-2 py-1 text-center font-mono text-xs';
 
-/** Estado e resultado de um jogo, como a BETBY o envia (códigos Betradar). */
-function resultOf(raw: BetbyEvent) {
-  const ms = raw.state?.match_status ?? null;
-  const st = raw.state?.status ?? null;
-  const cancelled = ms === 70 || (ms !== null && ms >= 90 && ms < 100) || st === 5 || st === 9;
-  const finished = !cancelled && ((ms !== null && ms >= 100) || st === 3 || st === 4);
-  const num = (v: unknown) => (v === undefined || v === null || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
-  return {
-    eventId: raw.id,
-    status: cancelled ? 'cancelled' : finished ? 'finished' : 'live',
-    matchStatus: ms,
-    home: num(raw.score?.home_score),
-    away: num(raw.score?.away_score),
-    periods: (raw.score?.period_scores ?? []).map((p) => ({ number: p.number, home: Number(p.home_score), away: Number(p.away_score) })),
-    clock: raw.state?.clock?.match_time ?? null,
-  };
+const ago = (iso: string | null) => {
+  if (!iso) return 'nunca';
+  const s = Math.round((Date.now() - Date.parse(iso)) / 1000);
+  return s < 60 ? `há ${s} s` : s < 3600 ? `há ${Math.round(s / 60)} min` : `há ${Math.round(s / 3600)} h`;
+};
+
+/** Estado do motor de liquidação que corre no servidor. */
+function ServerPanel({ s, onRun }: { s: WorkerStatus | null; onRun: () => void }) {
+  const fresh = !!s?.lastOkAt && Date.now() - Date.parse(s.lastOkAt) < 60_000;
+  return (
+    <div className={cn('rounded-xl border p-3 text-xs', fresh ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-amber-400/50 bg-amber-400/5')}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <b className={cn('text-sm', fresh ? 'text-emerald-300' : 'text-amber-300')}>
+          Motor de liquidação no servidor: {fresh ? 'a funcionar' : s?.lastOkAt ? 'parado' : 'ainda não correu'}
+        </b>
+        <button className={btn} onClick={onRun}>Correr agora</button>
+      </div>
+      {s && (
+        <p className="mt-1 text-white/65">
+          Último ciclo {ago(s.at)}{s.lastOkAt && !s.ok ? ` (último bom ${ago(s.lastOkAt)})` : ''} · {s.events} jogos com apostas, {s.seen} vistos no feed ·{' '}
+          {s.decided} decididas · {s.prices} odds de cash out · {s.checked} bilhetes com odds confirmadas
+          {s.prematchAt ? ` · pré-jogo lido ${ago(s.prematchAt)}` : ''}
+        </p>
+      )}
+      {s?.error && <p className="mt-1 text-rose-300">Erro: {s.error}</p>}
+      {!!s?.missing?.length && (
+        <p className="mt-1 text-amber-300">
+          {s.missing.length} jogo(s) começados há mais de 3 h sem resultado final e que a BETBY já não mostra: escreva o resultado na lista abaixo (ou fica anulado às 72 h).
+        </p>
+      )}
+    </div>
+  );
 }
 
 function FinalForm({ e, onDone }: { e: OpenEvent; onDone: () => void }) {
@@ -191,8 +221,9 @@ export function SettlementCard() {
         <h2 className="text-lg font-black">Liquidação</h2>
         <button className={btn} onClick={() => void load()}><RefreshCw size={12} className="inline" /> Atualizar</button>
       </div>
+      <ServerPanel s={data?.server ?? null} onRun={() => void act({ type: 'run' })} />
       <p className="text-xs text-white/55">
-        Enquanto esta página estiver aberta, os resultados da BETBY são lidos aqui e enviados ao servidor, que liquida as apostas. Feche-a e os bilhetes esperam (nada se perde).
+        O servidor liquida sozinho, 24 h. Com esta página aberta, o navegador também lê a BETBY e envia ao servidor (reserva, sem duplicar nada).
       </p>
       <div className="flex flex-wrap gap-3 text-xs">
         <span className={cn('inline-flex items-center gap-1', live.error ? 'text-rose-300' : 'text-emerald-300')}>
@@ -212,7 +243,7 @@ export function SettlementCard() {
             const inFeed = live.events.some((x) => x.id === e.eventId);
             const started = e.startTime && new Date(e.startTime).getTime() < now;
             const r = e.result;
-            const stale = started && !inFeed && !e.eventId.startsWith('wh') && (!r || r.status === 'live');
+            const stale = (started && !inFeed && !live.error && !e.eventId.startsWith('wh') && (!r || r.status === 'live')) || !!data?.server?.missing?.some((m) => m.eventId === e.eventId);
             return (
               <div key={e.eventId} className="p-3">
                 <button className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => setOpen(open === e.eventId ? null : e.eventId)}>
@@ -243,7 +274,20 @@ export function SettlementCard() {
         </div>
       )}
 
-      <h3 className="pt-2 font-bold">Bilhetes em análise ({data?.review?.length ?? 0})</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <h3 className="font-bold">Bilhetes em análise ({data?.review?.length ?? 0})</h3>
+        {(data?.review ?? []).some((b) => b.note === 'Ganha, com as odds por confirmar') && (
+          <button
+            className={cn(btn, 'text-emerald-300')}
+            onClick={() => {
+              const n = (data?.review ?? []).filter((b) => b.note === 'Ganha, com as odds por confirmar').length;
+              if (window.confirm(`Aprovar e pagar ${n} bilhete(s) ganho(s) que só esperam a confirmação das odds?`)) void act({ type: 'approve_unconfirmed' });
+            }}
+          >
+            Aprovar todos os ganhos por confirmar
+          </button>
+        )}
+      </div>
       {!data?.review?.length ? (
         <p className="text-white/55">Nenhum.</p>
       ) : (

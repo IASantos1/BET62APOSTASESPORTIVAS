@@ -8,5 +8,8 @@ export async function register() {
     // Feed da BETBY no servidor (validação das apostas: odd atual, suspensões, golos).
     const { startBetbyFeeds } = await import('./lib/server/betby-feed');
     startBetbyFeeds();
+    // Motor de liquidação no servidor (24 h): resultados, cash out e confirmação de odds.
+    const { startSettleWorker } = await import('./lib/server/settle-worker');
+    startSettleWorker();
   }
 }

@@ -3,6 +3,7 @@ import { isAdminAuthorized } from '../../../../lib/admin-auth';
 import { euros, fail, json, route } from '../../../../lib/server/auth';
 import { hasDatabase, query } from '../../../../lib/server/db';
 import { ResultConflict, ingestResult, voidStale, type Period } from '../../../../lib/server/settlement';
+import { getWorkerStatus } from '../../../../lib/server/settle-worker';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +53,7 @@ export const GET = route(async () => {
   );
   return json({
     accounts: true,
+    server: await getWorkerStatus().catch(() => null),
     checks: checks.map((c) => ({ id: String(c.id), legs: c.legs })),
     voided,
     events: events.map((e) => ({
