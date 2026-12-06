@@ -4,9 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MotionConfig } from 'framer-motion';
 import { useEffect, useState, type ReactNode } from 'react';
 import { applyAutoTheme } from '../lib/theme';
+import { BoardProvider } from '../lib/board';
 import { PwaManager } from '../components/pwa/PwaManager';
 import { MobileNav } from '../components/layout/MobileNav';
-import { BoardProvider } from '../lib/board';
 
 /** Tema automático: verifica a hora a cada minuto (às 07:00 passa a claro, às 20:00 a escuro). */
 function AutoTheme() {
@@ -49,9 +49,9 @@ export default function Providers({ children }: { children: ReactNode }) {
         <BoardProvider>
           {children}
           <MobileNav />
-          <PwaManager />
-          <AutoTheme />
         </BoardProvider>
+        <PwaManager />
+        <AutoTheme />
       </MotionConfig>
     </QueryClientProvider>
   );

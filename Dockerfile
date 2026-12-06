@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# BET62 — site Next.js (apps/web) com pnpm. Dockerfile em vez do Nixpacks: o passo
+# BETFLEX — site Next.js (apps/web) com pnpm. Dockerfile em vez do Nixpacks: o passo
 # "nix-env -if …" do Nixpacks (descarregar o Node/pnpm do repositório Nix) falhava no Railway
 # antes de o código chegar a ser compilado. Aqui a imagem oficial do Node já traz tudo.
 

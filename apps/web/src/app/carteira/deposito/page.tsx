@@ -84,7 +84,7 @@ export default function CarteiraDepositoPage() {
                 Depósito na Carteira
               </h1>
               <p className="text-white/60 mt-1.5 text-sm md:text-base">
-                Escolhe o método, define o valor e recebe instantaneamente na tua carteira BET62
+                Escolhe o método, define o valor e recebe instantaneamente na tua carteira BETFLEX
               </p>
             </motion.section>
 

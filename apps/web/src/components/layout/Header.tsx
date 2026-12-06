@@ -44,15 +44,15 @@ const NAV = [
   { href: '/promocoes', label: 'Promoções', icon: Gift, badge: '5' },
 ];
 
-export function Bet62Logo({ className, onRed = false }: { className?: string; onRed?: boolean }) {
+export function BetflexLogo({ className, onRed = false }: { className?: string; onRed?: boolean }) {
   return (
     <Link href="/" className={cn('flex items-center gap-2 group', className)}>
-      <svg viewBox="0 0 128 48" width="140" height="52" className="h-9 w-auto text-white">
-        <text x="14" y="34" fontFamily="'Space Grotesk',sans-serif"
+      <svg viewBox="0 0 172 48" width="172" height="48" className="h-9 w-auto text-white">
+        <text x="6" y="34" fontFamily="'Space Grotesk',sans-serif"
               fontSize="32" fontWeight="900" letterSpacing="-1.2">
-          {/* No menu vermelho: BET em branco e 62 escuro, para continuar a ler-se. */}
+          {/* No menu vermelho: BET em branco e FLEX escuro, para continuar a ler-se. */}
           <tspan fill={onRed ? '#ffffff' : '#e11d48'}>BET</tspan>
-          <tspan fill={onRed ? '#1a0509' : 'currentColor'}>62</tspan>
+          <tspan fill={onRed ? '#1a0509' : 'currentColor'}>FLEX</tspan>
         </text>
       </svg>
     </Link>
@@ -95,7 +95,7 @@ export function Header() {
             >
               <Menu size={20} />
             </button>
-            <Bet62Logo onRed />
+            <BetflexLogo onRed />
             <nav className="hidden lg:flex items-center gap-1">
               {NAV.map((item) => {
                 const active = pathname === item.href;
@@ -302,7 +302,7 @@ export function Header() {
               className="fixed top-0 left-0 h-full w-[82vw] max-w-sm z-[60] bg-bet62-bg border-r border-bet62-border shadow-glass flex flex-col lg:hidden"
             >
               <div className="h-16 flex items-center justify-between px-4 border-b border-bet62-border pt-[env(safe-area-inset-top)]">
-                <Bet62Logo />
+                <BetflexLogo />
                 <button
                   onClick={() => setMobileOpen(false)}
                   className="p-2 rounded-lg hover:bg-white/5 text-white/70"

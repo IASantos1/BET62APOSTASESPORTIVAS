@@ -1,6 +1,6 @@
 'use client';
 
-// Secções do perfil (estrutura do repositório bet, com o layout do BET62).
+// Secções do perfil (estrutura do repositório bet, com o layout do BETFLEX).
 import * as React from 'react';
 import Link from 'next/link';
 import { Download, Laptop, Loader2, Smartphone } from 'lucide-react';
@@ -237,7 +237,7 @@ export function BankSection({ user }: { user: AuthUser }) {
         <Button type="submit" size="sm" loading={s.busy}>Guardar dados bancários</Button>
         <Notice msg={s.msg} />
       </div>
-      <NoteBox>Os levantamentos são pagos apenas para contas em nome do titular da conta BET62.</NoteBox>
+      <NoteBox>Os levantamentos são pagos apenas para contas em nome do titular da conta BETFLEX.</NoteBox>
     </form>
   );
 }

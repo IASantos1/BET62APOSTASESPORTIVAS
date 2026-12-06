@@ -1,9 +1,12 @@
-// Arranque do servidor (Next.js). O Next compila este módulo também para o runtime "edge": o import
-// fica dentro do if (forma pedida pelo Next) e só traz o feed do DATA.BET, que não usa o PostgreSQL.
+// Arranque do servidor (Next.js): feed e liquidação da BETBY.
+// O import fica dentro do if (forma pedida pelo Next): na compilação "edge" o bloco desaparece.
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    // Feed ao vivo do DATA.BET no servidor (a cada 5 s): odds e suspensões para validar as apostas.
-    const { startDatabetFeeds } = await import('./lib/server/databet/feed');
-    startDatabetFeeds();
+    // Liquidação automática pela BETBY a partir do servidor (se a BETBY não o bloquear).
+    const { startServerMirror } = await import('./lib/server/mirror');
+    startServerMirror();
+    // Feed da BETBY no servidor (validação das apostas: odd atual, suspensões, golos).
+    const { startBetbyFeeds } = await import('./lib/server/betby-feed');
+    startBetbyFeeds();
   }
 }

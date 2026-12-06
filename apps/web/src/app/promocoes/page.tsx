@@ -159,7 +159,7 @@ export default function PromocoesPage() {
                 <Sparkles size={12} /> Ofertas exclusivas para ti
               </Badge>
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-tight">
-                🎁 PROMOÇÕES BET62 · 5 Bónus
+                🎁 PROMOÇÕES BETFLEX · 5 Bónus
               </h1>
               <p className="mt-4 text-white/70 text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
                 Cumpre condições claras, rollover <span className="font-bold text-bet62-primary">SÓ sobre bónus</span>,
@@ -281,7 +281,7 @@ export default function PromocoesPage() {
                   </div>
 
                   <p className="mt-4 text-xs text-white/40 leading-relaxed">
-                    * Todas as promoções estão sujeitas aos Termos e Condições Gerais da BET62.
+                    * Todas as promoções estão sujeitas aos Termos e Condições Gerais da BETFLEX.
                     Rolover aplica-se APENAS ao valor do bónus, nunca ao saldo real depositado.
                     Jogo responsável: +18 anos.
                   </p>

@@ -114,7 +114,7 @@ export default function LoginPage() {
               </Badge>
               <h1 className="text-4xl md:text-5xl font-black tracking-tight leading-[1.05]">
                 <span className="bg-bet62-gradient bg-clip-text text-transparent bg-[length:200%_200%] animate-gradient-x">
-                  Entra na BET62
+                  Entra na BETFLEX
                 </span>
               </h1>
               <p className="mt-3 text-white/65 max-w-md">

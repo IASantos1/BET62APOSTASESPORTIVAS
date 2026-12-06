@@ -96,7 +96,7 @@ const FAQ = [
   },
   {
     q: 'Como acompanho o meu desempenho?',
-    a: 'Dashboard BET62 Partners com tracking em tempo real: clicks, signups, FTDs, GGR, NGR, retenção, LTV por coorte, gráficos diários e exportação CSV / API JSON ilimitada.',
+    a: 'Dashboard BETFLEX Partners com tracking em tempo real: clicks, signups, FTDs, GGR, NGR, retenção, LTV por coorte, gráficos diários e exportação CSV / API JSON ilimitada.',
   },
 ];
 
@@ -118,7 +118,7 @@ export default function AfiliadosPage() {
               <Link href="/" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-bet62-border hover:border-white/20 hover:bg-white/5 text-white/70 hover:text-white text-sm transition">
                 <ArrowLeft size={16} /> Voltar
               </Link>
-              <Badge variant="amber" className="px-3 py-1 text-xs uppercase tracking-widest">Programa de Afiliados BET62 Partners</Badge>
+              <Badge variant="amber" className="px-3 py-1 text-xs uppercase tracking-widest">Programa de Afiliados BETFLEX Partners</Badge>
               <Badge variant="green" className="px-3 py-1 text-xs"><Coins size={12} /> RevShare até 35%</Badge>
             </motion.div>
 
@@ -129,7 +129,7 @@ export default function AfiliadosPage() {
                 </Badge>
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.05]">
                   Ganha com cada <span className="text-bet62-primary">jogador</span><br className="hidden md:block" />
-                  que enviares para a <span className="text-yellow-400">BET62.</span>
+                  que enviares para a <span className="text-yellow-400">BETFLEX.</span>
                 </h1>
                 <p className="mt-6 text-white/70 text-base md:text-lg leading-relaxed max-w-xl">
                   Programa de afiliados transparente, pagamentos rápidos, tracking first-party,

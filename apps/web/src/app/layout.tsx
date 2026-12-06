@@ -5,13 +5,13 @@ import { themeScript } from '../lib/theme';
 
 export const metadata: Metadata = {
   title: {
-    default: 'BET62 Apostas Esportivas | Cassino e Desporto Vivo',
-    template: '%s · BET62',
+    default: 'BETFLEX Apostas Esportivas | Cassino e Desporto Vivo',
+    template: '%s · BETFLEX',
   },
   description:
-    'BET62 Apostas Esportivas · Apostas online em desporto, futebol ao vivo, cassino, slots e dealers reais. Bónus 100% até €300 + 250 giros grátis. Licenciado.',
+    'BETFLEX Apostas Esportivas · Apostas online em desporto, futebol ao vivo, cassino, slots e dealers reais. Bónus 100% até €300 + 250 giros grátis. Licenciado.',
   keywords: [
-    'bet62',
+    'betflex',
     'apostas esportivas',
     'apostas online',
     'futebol',
@@ -23,10 +23,10 @@ export const metadata: Metadata = {
     'EUR',
     'MGA',
   ],
-  authors: [{ name: 'BET62' }],
-  creator: 'BET62',
-  publisher: 'BET62',
-  applicationName: 'BET62 Apostas',
+  authors: [{ name: 'BETFLEX' }],
+  creator: 'BETFLEX',
+  publisher: 'BETFLEX',
+  applicationName: 'BETFLEX Apostas',
   manifest: '/manifest.json',
   themeColor: '#0a0e17',
   category: 'entertainment',
@@ -38,29 +38,29 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'pt_PT',
-    url: 'https://bet62.example',
-    title: 'BET62 Apostas Esportivas',
+    url: 'https://betflex.example',
+    title: 'BETFLEX Apostas Esportivas',
     description:
       'Plataforma futurista de apostas desportivas e cassino. Odds competitivas, mercado ao vivo, pagamentos rápidos em EUR.',
-    siteName: 'BET62',
+    siteName: 'BETFLEX',
     images: [
       {
         url: '/og-image.svg',
         width: 1200,
         height: 630,
-        alt: 'BET62 Logo Neon',
+        alt: 'BETFLEX Logo Neon',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'BET62 Apostas Esportivas',
+    title: 'BETFLEX Apostas Esportivas',
     description: 'O futuro das apostas · Futebol · Cassino · Ao Vivo',
   },
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black',
-    title: 'BET62',
+    title: 'BETFLEX',
   },
   alternates: {
     canonical: '/',

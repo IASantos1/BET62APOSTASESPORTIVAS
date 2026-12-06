@@ -5,6 +5,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Activity, Dices, Gift, Home, LayoutGrid } from 'lucide-react';
+import { useBoard } from '../../lib/board';
 import { cn } from '../../lib/utils';
 
 const ITEMS = [
@@ -17,6 +18,8 @@ const ITEMS = [
 
 export function MobileNav() {
   const pathname = usePathname() || '/';
+  const { events } = useBoard();
+  const live = events.filter((e) => e.status === 'live').length;
   if (pathname.startsWith('/admin')) return null;
   return (
     <nav
@@ -40,6 +43,9 @@ export function MobileNav() {
                 {active && <span className="absolute inset-x-5 top-0 h-0.5 rounded-b bg-bet62-primary" />}
                 <span className="relative">
                   <Icon size={20} />
+                  {it.href === '/live' && live > 0 && (
+                    <span className="absolute -right-3 -top-1.5 rounded-full bg-bet62-primary px-1 text-[9px] font-bold leading-4 text-onbrand">{live}</span>
+                  )}
                 </span>
                 {it.label}
               </Link>

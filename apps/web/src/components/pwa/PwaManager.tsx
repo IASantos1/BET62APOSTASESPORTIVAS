@@ -140,7 +140,7 @@ export function PwaManager() {
               <RefreshCw size={22} className="text-bet62-primary" />
             </span>
             <p className="text-lg font-black">Nova versão disponível</p>
-            <p className="mt-1 text-sm text-white/60">Atualize para ver as novidades do BET62.</p>
+            <p className="mt-1 text-sm text-white/60">Atualize para ver as novidades do BETFLEX.</p>
             <button onClick={applyUpdate} className="mt-5 w-full rounded-xl bg-bet62-primary py-3 text-sm font-bold text-onbrand">
               Atualizar agora
             </button>
@@ -155,7 +155,7 @@ export function PwaManager() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/icon-192x192.png" alt="" width={40} height={40} className="rounded-xl" />
           <div className="flex-1 text-sm">
-            <b>Instale a app BET62</b>
+            <b>Instale a app BETFLEX</b>
             <p className="text-xs text-white/60">
               {install === 'native' ? 'Acesso direto no ecrã inicial, em ecrã inteiro.' : 'Toque em Partilhar e depois em “Adicionar ao ecrã principal”.'}
             </p>

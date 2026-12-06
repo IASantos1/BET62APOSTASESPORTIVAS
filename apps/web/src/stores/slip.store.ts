@@ -5,7 +5,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { BetPick, Builder } from '../lib/board';
 
-/** O jogo de uma seleção no site (a chave começa pelo id do jogo no site). */
+/** O jogo de uma seleção no site (a chave começa pelo id do jogo no site, igual para WinHouse e BETBY). */
 const gameKey = (p: BetPick) => p.key.split('|')[0];
 
 interface SlipState {

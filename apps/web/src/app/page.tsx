@@ -1,7 +1,7 @@
 'use client';
 
 // Início = Destaques (como no outro projeto): ligas mais procuradas, ao vivo agora, criador de
-// apostas, eventos em destaque e múltiplas prontas de 5 jogos. Tudo vem da DATA.BET.
+// apostas, eventos em destaque e múltiplas prontas de 5 jogos.
 import * as React from 'react';
 import { SportsShell } from '../components/sports/SportsShell';
 import {
@@ -22,6 +22,7 @@ export default function HomePage() {
   const upcoming = React.useMemo(() => pickHighlights(events.filter((e) => e.status === 'scheduled')), [events]);
   const builders = React.useMemo(() => drawBuilders(events), [events]);
   const accas = React.useMemo(() => drawAccas(events, { top: true }), [events]);
+
   return (
     <SportsShell>
       <CasinoBubbles />

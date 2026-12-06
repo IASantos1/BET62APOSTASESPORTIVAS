@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthorized } from '../../../../lib/admin-auth';
 import { apiCall, apiSportsStatus, logoCacheStatus, warmLeaguePacks } from '../../../../lib/server/apisports';
-import { hasDatabase, one } from '../../../../lib/server/db';
 import { softbetConfigured, softbetEurUsdRateConfigured } from '../../../../lib/server/softbet';
+import { hasDatabase, one } from '../../../../lib/server/db';
 
 export const dynamic = 'force-dynamic';
 

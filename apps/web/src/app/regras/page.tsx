@@ -34,7 +34,7 @@ const SECTIONS = [
     icon: BookOpen,
     title: '1. Princípios Fundamentais',
     items: [
-      { t: 'Contrato bilateral', d: 'Toda e qualquer aposta aceite no website BET62 é um contrato bilateral entre o jogador e a BET62 Apostas Esportivas Ltd, licenciada Malta Gaming Authority (MGA/CRP/123456). Aposta só é vinculativa após confirmação no sistema e dedução do valor da carteira.' },
+      { t: 'Contrato bilateral', d: 'Toda e qualquer aposta aceite no website BETFLEX é um contrato bilateral entre o jogador e a BETFLEX Apostas Esportivas Ltd, licenciada Malta Gaming Authority (MGA/CRP/123456). Aposta só é vinculativa após confirmação no sistema e dedução do valor da carteira.' },
       { t: 'Odds vinculantes', d: 'A odd apresentada no instante da confirmação (clique "Confirmar Aposta") é a odd contratual. Qualquer alteração de odd posterior ao clique gera um novo modal "Odd atualizada, confirmas?" (pré-jogo) ou "Odds flash" (ao vivo).' },
       { t: 'Idade mínima 18+', d: 'É proibida a participação de menores de idade. Todas as contas são verificadas quanto à idade antes do primeiro levantamento. Contas criadas por menores são encerradas, depósitos reembolsados e banimento permanente por e-mail/selfie/IP.' },
       { t: 'Idioma e jurisdição', d: 'Estas regras existem em português (versão oficial vinculativa). Traduções EN/ES/FR são meramente informativas. Em caso de conflito de versões, prevalece sempre o texto em pt-PT.' },
@@ -68,8 +68,8 @@ const SECTIONS = [
       { t: 'Sistema / Acumuladora (Múltipla)', d: 'Até 20 seleções. Odd total mínima 1.05. Todas as seleções têm de ser vencedoras. Se uma for nula (Void), a odd dessa seleção passa a 1.00 e cálculo recalcula automaticamente.' },
       { t: 'Handicap Asiático 0.25 / 0.5 / 0.75 / 1.0', d: 'Aplica divisão stake proporcional: 0.25 = metade stake em 0, metade em 0.5; 0.75 = metade stake em 0.5, metade em 1.0. Regras padrão asiáticas.' },
       { t: 'Over / Under Totals (Golos, Pontos, Sets)', d: 'Inclui prorrogação / tempo regulamentar conforme indicado no nome do mercado. Mercado sem especificação inclui APENAS resultado a 90min (FT). Over/Under Cantos, Cartões: só 90min.' },
-      { t: 'Cash-out (Total e Parcial)', d: 'Disponível na maioria dos mercados. Valor cash-out é calculado em tempo real pelo motor de odds provider, sem markup BET62. Suspensão momentânea pode acontecer em volatilidade (ex: golo a marcar).' },
-      { t: 'Mercados Entrada e Saída', d: 'BET62 reserva-se o direito de remover jogador/equipa de qualquer mercado em caso de lesão, anulação da participação, match fix suspeito, ou erro técnico de compilação.' },
+      { t: 'Cash-out (Total e Parcial)', d: 'Disponível na maioria dos mercados. Valor cash-out é calculado em tempo real pelo motor de odds provider, sem markup BETFLEX. Suspensão momentânea pode acontecer em volatilidade (ex: golo a marcar).' },
+      { t: 'Mercados Entrada e Saída', d: 'BETFLEX reserva-se o direito de remover jogador/equipa de qualquer mercado em caso de lesão, anulação da participação, match fix suspeito, ou erro técnico de compilação.' },
     ],
   },
   {
@@ -107,7 +107,7 @@ const SECTIONS = [
     title: '8. Reclamações, litígios e resolução alternativa',
     items: [
       { t: 'Prazo reclamação resultado', d: 'Tens 72h úteis após liquidação de uma aposta para reclamar do resultado. Decorrido esse prazo, liquidação é considerada final e aceite.' },
-      { t: 'Escalões reclamação', d: '1º: Apoio Cliente (resposta ≤ 2h útil). 2º: Chefia Operações (≤ 24h). 3º: Comissão Ética Independente, composta 2 advogados + 1 jogador representante (decisão final vinculativa para BET62, 10 dias úteis).' },
+      { t: 'Escalões reclamação', d: '1º: Apoio Cliente (resposta ≤ 2h útil). 2º: Chefia Operações (≤ 24h). 3º: Comissão Ética Independente, composta 2 advogados + 1 jogador representante (decisão final vinculativa para BETFLEX, 10 dias úteis).' },
       { t: 'Plataforma ODR', d: 'Para litígios UE não resolvidos internamente, podes usar Plataforma Online de Resolução de Litígios da Comissão Europeia: ec.europa.eu/consumers/odr (Tudo em pt-PT).' },
       { t: 'Foro aplicável', d: 'Lei Maltesa + Tribunais Sliema, Malta. Sem prejuízo de disposições imperativas do direito consumerista do país de residência (ex: Portaria 635-B/2020 PT para jogos online licenciados).' },
     ],
@@ -133,7 +133,7 @@ export default function RegrasPage() {
               <Link href="/" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-bet62-border hover:border-white/20 hover:bg-white/5 text-white/70 hover:text-white text-sm transition">
                 <ArrowLeft size={16} /> Voltar
               </Link>
-              <Badge variant="pink" className="px-3 py-1 text-xs uppercase tracking-widest">Regras de Apostas BET62 · v3.2 Jan 2026</Badge>
+              <Badge variant="pink" className="px-3 py-1 text-xs uppercase tracking-widest">Regras de Apostas BETFLEX · v3.2 Jan 2026</Badge>
               <Badge variant="outline" className="px-3 py-1 text-xs"><Clock size={12} /> Vinculativo para todas as apostas · Sem fine print</Badge>
             </motion.div>
 
@@ -165,7 +165,7 @@ export default function RegrasPage() {
                           <li>Odd no momento da CONFIRMAÇÃO vincula, sempre.</li>
                           <li>Futebol SourceOfTruth = GOAL API + site da Liga (sem dados do fórum!).</li>
                           <li>KYC L1 é obrigatório ANTES do primeiro levantamento, sem exceção.</li>
-                          <li>Cash-out disponível em 80% dos mercados, sem markup BET62.</li>
+                          <li>Cash-out disponível em 80% dos mercados, sem markup BETFLEX.</li>
                           <li>Surebets de vez em quando OK; em escala não (stake reduzido).</li>
                           <li>Método levantamento = método depósito (anti-Lavagem).</li>
                           <li>Conta múltiplas detectadas por selfie/IP/BIN → bónus removidos.</li>
@@ -180,7 +180,7 @@ export default function RegrasPage() {
                         <Users size={22} className="text-bet62-primary shrink-0" />
                         <div>
                           <p className="text-[11px] uppercase tracking-widest font-bold text-white/45">Escrevemo-las com</p>
-                          <p className="font-bold text-white">3 jogadores reais BET62</p>
+                          <p className="font-bold text-white">3 jogadores reais BETFLEX</p>
                           <p className="text-xs text-white/55">Estas regras foram revistas e comentadas por 3 utilizadores top Betfair / Pokerstars / BETCLIC antigos.</p>
                         </div>
                       </CardContent>

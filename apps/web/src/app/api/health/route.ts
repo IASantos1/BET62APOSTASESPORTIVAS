@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
 import { hasDatabase, one } from '../../../lib/server/db';
+import { feedStatus } from '../../../lib/server/betby-feed';
 import { softbetConfigured, softbetEurUsdRateConfigured } from '../../../lib/server/softbet';
 
 export const dynamic = 'force-dynamic';
 
-// Saúde do servidor (sem dados privados): processador, memória, base de dados e configuração Softbet.
+// Saúde do servidor (sem dados privados): quanto o processador está atrasado, memória, base de
+// dados e o feed da BETBY no servidor. Serve para ver porque é que uma página está lenta.
 export async function GET() {
   const t0 = Date.now();
   // Atraso do event loop: um setImmediate que demora muito = servidor ocupado.
@@ -31,11 +33,8 @@ export async function GET() {
     eventLoopLagMs: lag,
     memoryMb: { rss: mb(m.rss), heapUsed: mb(m.heapUsed), heapTotal: mb(m.heapTotal) },
     database: db,
-    softbet: {
-      configured: softbetConfigured(),
-      eurUsdRateConfigured: softbetEurUsdRateConfigured(),
-      testPlayerConfigured: /^\d{1,18}$/.test(process.env.SOFTBET_TEST_USER_ID || ''),
-    },
+    betbyFeeds: feedStatus(),
+    softbet: { configured: softbetConfigured(), eurUsdRateConfigured: softbetEurUsdRateConfigured() },
     ms: Date.now() - t0,
   }, { headers: { 'cache-control': 'no-store' } });
 }

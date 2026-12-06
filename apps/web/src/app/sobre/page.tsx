@@ -73,7 +73,7 @@ export default function SobrePage() {
                 que nós mesmos <span className="text-bet62-secondary">queríamos jogar.</span>
               </h1>
               <p className="mt-6 text-white/70 text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
-                BET62 nasceu da frustração com plataformas lentas, opaque e sem atendimento. Estamos a redefinir o jogo
+                BETFLEX nasceu da frustração com plataformas lentas, opaque e sem atendimento. Estamos a redefinir o jogo
                 responsável português: odds competitivas, pagamentos instantâneos, interface futurista e suporte 24/7 humano, não bots.
               </p>
               <div className="mt-8 flex flex-wrap gap-3 justify-center">

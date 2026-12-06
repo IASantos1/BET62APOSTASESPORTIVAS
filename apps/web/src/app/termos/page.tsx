@@ -32,7 +32,7 @@ const SECTIONS = [
     icon: FileText,
     title: '1. Aceitação dos Termos',
     body:
-      'Ao criares uma conta na BET62, confirmas que tens 18+ anos de idade (ou a idade maior do teu território), residis num país onde jogo online é legal, e aceitas estes Termos e Condições na sua totalidade. A violação de qualquer cláusula justifica encerramento da conta sem indemnização.',
+      'Ao criares uma conta na BETFLEX, confirmas que tens 18+ anos de idade (ou a idade maior do teu território), residis num país onde jogo online é legal, e aceitas estes Termos e Condições na sua totalidade. A violação de qualquer cláusula justifica encerramento da conta sem indemnização.',
   },
   {
     id: 'conta',
@@ -67,7 +67,7 @@ const SECTIONS = [
     icon: RefreshCcw,
     title: '6. Cash-out',
     body:
-      'Cash-out total e parcial está disponível na maioria dos mercados pré e ao vivo. A BET62 reserva-se o direito de suspender cash-out em mercados com alta volatilidade, golo a sofrer ou momentos finais do encontro. O valor apresentado é uma estimativa vinculativa apenas no momento da confirmação.',
+      'Cash-out total e parcial está disponível na maioria dos mercados pré e ao vivo. A BETFLEX reserva-se o direito de suspender cash-out em mercados com alta volatilidade, golo a sofrer ou momentos finais do encontro. O valor apresentado é uma estimativa vinculativa apenas no momento da confirmação.',
   },
   {
     id: 'proibido',
@@ -131,10 +131,10 @@ export default function TermosPage() {
                   </div>
                   <h1 className="text-4xl md:text-5xl font-black tracking-tight leading-[1.05]">
                     Termos e Condições Gerais<br />
-                    <span className="text-bet62-primary">BET62 Apostas Esportivas Ltd.</span>
+                    <span className="text-bet62-primary">BETFLEX Apostas Esportivas Ltd.</span>
                   </h1>
                   <p className="mt-5 text-white/65 text-base md:text-lg leading-relaxed max-w-3xl">
-                    Lê com atenção. Estes termos regulam a relação jurídica entre tu e a BET62. Não aceitámos cláusulas abusivas
+                    Lê com atenção. Estes termos regulam a relação jurídica entre tu e a BETFLEX. Não aceitámos cláusulas abusivas
                     nem fine-print escondido: escrevemos tudo em português claro. Para resumos simplificados e FAQs,
                     visita a nossa Central de Ajuda.
                   </p>

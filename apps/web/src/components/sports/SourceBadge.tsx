@@ -1,22 +1,25 @@
 'use client';
 
-// Etiqueta da fonte de odds (a DATA.BET é a única). Só aparece no modo diagnóstico (Admin).
-import { useDiagnostics } from '../../lib/diagnostics';
+// Modo diagnóstico (Admin → WinHouse): mostra de onde vem cada jogo / mercado / seleção.
+// WH = WinHouse (servidor), BB = BETBY (navegador). Desligado, não mostra nada.
+import { useDiagnostics } from '../../lib/winhouse-board';
 import { cn } from '../../lib/utils';
 
-export function SourceBadge({ className }: { className?: string }) {
+export function SourceBadge({ source, linked, className }: { source: 'wh' | 'bb' | 'winhouse' | 'betby' | undefined; linked?: boolean; className?: string }) {
   const on = useDiagnostics();
   if (!on) return null;
+  const wh = source === 'wh' || source === 'winhouse';
   return (
     <span
-      title="DATA.BET"
+      title={wh ? (linked ? 'WinHouse, ligado à BETBY (minicampo)' : 'WinHouse (sem jogo BETBY ligado)') : 'BETBY'}
       className={cn(
         'inline-flex shrink-0 items-center gap-0.5 rounded px-1 py-px font-mono text-[9px] font-black leading-none tracking-wide',
-        'bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40',
+        wh ? 'bg-sky-500/20 text-sky-400 ring-1 ring-sky-500/40' : 'bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/40',
         className,
       )}
     >
-      DB
+      {wh ? 'WH' : 'BB'}
+      {wh && linked ? '+BB' : ''}
     </span>
   );
 }

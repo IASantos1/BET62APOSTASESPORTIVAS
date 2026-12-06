@@ -154,7 +154,7 @@ export default function CarteiraLevantamentoPage() {
                           <span>Taxa 0%</span>
                         </div>
                         <p className="text-[11px] text-white/45 mt-1">
-                          Transferência SEPA para conta bancária em nome do titular da conta BET62
+                          Transferência SEPA para conta bancária em nome do titular da conta BETFLEX
                         </p>
                       </div>
                       <div className="pt-1">
@@ -224,7 +224,7 @@ export default function CarteiraLevantamentoPage() {
                         />
                       </div>
                       <p className="text-[11px] text-white/45 mt-2 leading-relaxed">
-                        A conta bancária tem de estar em nome do titular da conta BET62 (verificação KYC L1). IBAN incorreto atrasa o processamento.
+                        A conta bancária tem de estar em nome do titular da conta BETFLEX (verificação KYC L1). IBAN incorreto atrasa o processamento.
                       </p>
                     </div>
                   ) : null}

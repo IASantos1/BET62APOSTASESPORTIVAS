@@ -53,7 +53,7 @@ const METHODS: MethodRow[] = [
     brand: 'Stripe Checkout PCI-DSS L1',
     minDep: '€10',
     minWd: '€20',
-    fee: 'Taxa 0% BET62',
+    fee: 'Taxa 0% BETFLEX',
     timeDep: 'Instantâneo (< 5s)',
     timeWd: '1 – 3 dias úteis',
     '3ds': true,
@@ -109,7 +109,7 @@ const METHODS: MethodRow[] = [
     brand: 'BCB · Clearing instantâneo brasileiro',
     minDep: 'R$ 50 (~€10)',
     minWd: 'R$ 150 (~€30)',
-    fee: 'Taxa 0% BET62 · FX spread ≈ 1.2%',
+    fee: 'Taxa 0% BETFLEX · FX spread ≈ 1.2%',
     timeDep: '< 15 segundos (24/7)',
     timeWd: 'Até 3h úteis BR · 24/7 inclusive feriados',
     '3ds': false,
@@ -137,7 +137,7 @@ const RULES = [
   { i: ShieldCheck, t: 'Método da entrada = método da saída', d: 'Levantas para o mesmo método onde depositaste (anti-Lavagem Lei 83/2017). Exceções só para IBAN SEPA titular KYC validado.' },
   { i: Gavel, t: 'Mínimo levantamento €20', d: 'Abaixo disto, taxa administrativa €2. 4 levantamentos gratuitos por mês. 5º+ : 2% (mín €2) para custear processadores.' },
   { i: Clock, t: 'Processamento horário comercial', d: 'Levantamentos aprovados 24/7 mas liquidação bancária só em dias úteis. Pedidos feitos 22h Sexta só liquidam 2ª feira manhã SEPA.' },
-  { i: RefreshCw, t: 'Troca moeda', d: 'Conta é fixa EUR. BRL Pix recebe conversão em tempo real spread ~1.2%. Sem taxa adicional BET62.' },
+  { i: RefreshCw, t: 'Troca moeda', d: 'Conta é fixa EUR. BRL Pix recebe conversão em tempo real spread ~1.2%. Sem taxa adicional BETFLEX.' },
   { i: FileCheck2, t: 'KYC obrigatório antes do 1º levantamento', d: 'BI + morada + selfie. Sem KYC completo, levantamento fica em fila "Aguardando Validação" e NÃO é processado.' },
   { i: Info, t: 'Nenhuma aposta pendente?', d: 'Podes levantar todo o saldo disponível (incluindo bónus inativo, sem rollover por cumprir). Não bloqueamos dinheiro real.' },
 ];
@@ -171,7 +171,7 @@ export default function PagamentosPage() {
                 <CardContent className="p-8 md:p-12 grid md:grid-cols-[1.2fr_1fr] gap-10 items-center">
                   <div>
                     <Badge variant="green" className="mb-4 px-3 py-1 text-xs font-bold uppercase tracking-widest">
-                      <Zap size={12} /> Taxa 0% BET62 · Sem surpresas
+                      <Zap size={12} /> Taxa 0% BETFLEX · Sem surpresas
                     </Badge>
                     <h1 className="text-4xl md:text-5xl font-black tracking-tight leading-[1.05]">
                       Depósito e levantamento<span className="text-emerald-400"> em segundos</span>,<br className="hidden md:block" />
@@ -188,7 +188,7 @@ export default function PagamentosPage() {
                     <div className="mt-8 grid sm:grid-cols-4 gap-3">
                       {[
                         { i: Zap, t: 'Instantâneo', s: 'MB WAY / Pix / Cartão' },
-                        { i: BadgeDollarSign, t: '0% Taxa BET62', s: '4 levantamentos grátis/mês' },
+                        { i: BadgeDollarSign, t: '0% Taxa BETFLEX', s: '4 levantamentos grátis/mês' },
                         { i: ShieldCheck, t: '3DS + PCI L1', s: 'Stripe · SIBS · Circle' },
                         { i: Landmark, t: 'Fundos segregados', s: 'Contas separadas KPMG auditado' },
                       ].map((x, i) => {
@@ -225,7 +225,7 @@ export default function PagamentosPage() {
                         <AlertTriangle size={22} className="text-yellow-400 shrink-0 mt-0.5" />
                         <div className="min-w-0">
                           <p className="text-[11px] uppercase tracking-widest text-yellow-300 font-bold">Todas moedas → EUR (fixo)</p>
-                          <p className="text-sm text-white/75 leading-relaxed">A tua conta BET62 é sempre Euro. Pix BRL → EUR com FX spread ≈1.2% transparente, sem markup oculto.</p>
+                          <p className="text-sm text-white/75 leading-relaxed">A tua conta BETFLEX é sempre Euro. Pix BRL → EUR com FX spread ≈1.2% transparente, sem markup oculto.</p>
                         </div>
                       </CardContent>
                     </Card>
@@ -263,7 +263,7 @@ export default function PagamentosPage() {
                             <p className="mt-1 font-mono font-black text-white text-lg">{m.minWd}</p>
                           </div>
                           <div className="rounded-2xl border border-bet62-border bg-bet62-bg/60 p-3 col-span-2">
-                            <p className="text-[10px] uppercase tracking-widest font-bold text-white/45">Comissões BET62</p>
+                            <p className="text-[10px] uppercase tracking-widest font-bold text-white/45">Comissões BETFLEX</p>
                             <p className="mt-1 font-bold text-sm text-white">{m.fee}</p>
                           </div>
                           <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-3">
