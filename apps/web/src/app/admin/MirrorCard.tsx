@@ -20,6 +20,24 @@ const CYCLE_MS = 30_000;
 
 const post = async (body: Json) => (await fetch('/api/admin/betby-mirror', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json() as Promise<Json>;
 
+/**
+ * Código que o utilizador corre em demo.betby.com (consola ou atalho). Procura em todo o
+ * armazenamento qualquer JWT (eyJ…) e envia-os para a nossa rota de captura, protegida pelo
+ * código de uso único. Se o site bloquear o envio (CSP), copia a chave e pede para a colar no admin.
+ * Deixa um temporizador que renova a chave de 10 em 10 min enquanto a aba ficar aberta.
+ */
+function captureSnippet(origin: string, code: string): string {
+  return `(function(){
+var O=${JSON.stringify(origin)},C=${JSON.stringify(code)};
+var rx=/eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{4,}/g;
+function collect(){var set={};function scan(s){try{for(var i=0;i<s.length;i++){((((s.getItem(s.key(i)))||'').match(rx))||[]).forEach(function(t){set[t]=1});}}catch(e){}}try{scan(localStorage)}catch(e){}try{scan(sessionStorage)}catch(e){}(document.cookie.match(rx)||[]).forEach(function(t){set[t]=1});return Object.keys(set);}
+function send(t){return fetch(O+'/api/betby-capture',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:C,tokens:t})}).then(function(r){return r.json()});}
+var tokens=collect();
+if(!tokens.length){alert('BETBY: nenhuma chave encontrada. Faca login no demo primeiro e repita.');return;}
+send(tokens).then(function(r){if(r&&r.saved){alert('BETBY: chave enviada ao admin \\u2713 ('+(r.account||'conta demo')+'). Pode fechar. Deixe esta aba aberta para renovar sozinha.');setInterval(function(){var t=collect();if(t.length)send(t).catch(function(){});},600000);}else{alert('BETBY: '+((r&&r.error)||'erro desconhecido.'));}}).catch(function(){try{navigator.clipboard.writeText(tokens[0]);}catch(_){}prompt('BETBY: o site bloqueou o envio direto. A chave foi copiada \\u2014 cole-a no admin em \\u00abChave da conta demo\\u00bb:',tokens[0]);});
+})();`;
+}
+
 /** Um ciclo no navegador do admin (só quando o servidor não consegue: a BETBY bloqueia-o). */
 function cycle() {
   return mirrorCycle(
@@ -78,6 +96,37 @@ export function MirrorCard() {
   const [disc, setDisc] = React.useState<Json | null>(null);
   const [discovering, setDiscovering] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  // Captura da chave: o admin gera um código de uso único; o utilizador faz login no demo da BETBY
+  // (resolve o reCAPTCHA) e corre lá um atalho que lê a chave do armazenamento e a envia para cá.
+  const [cap, setCap] = React.useState<{ code: string; origin: string } | null>(null);
+  const [capStat, setCapStat] = React.useState<Json | null>(null);
+  const [capBusy, setCapBusy] = React.useState(false);
+  const [copiedCode, setCopiedCode] = React.useState(false);
+  const newCapture = async () => {
+    setCapBusy(true);
+    setCopiedCode(false);
+    try {
+      const r = await post({ action: 'newCapture' });
+      if (r.ok) setCap({ code: String(r.code), origin: String(r.origin) });
+    } finally {
+      setCapBusy(false);
+    }
+  };
+  // Enquanto houver um código gerado, pergunta ao servidor se a chave já chegou.
+  React.useEffect(() => {
+    if (!cap) return;
+    let stop = false;
+    const tick = async () => {
+      const r = await post({ action: 'captureStatus' }).catch(() => null);
+      if (!stop && r) setCapStat(r);
+    };
+    void tick();
+    const t = setInterval(() => void tick(), 4000);
+    return () => {
+      stop = true;
+      clearInterval(t);
+    };
+  }, [cap]);
   const runDiscover = async () => {
     setDiscovering(true);
     setDisc(null);
@@ -279,6 +328,57 @@ export function MirrorCard() {
                 </details>
               </>
             )}
+          </div>
+        )}
+      </div>
+
+      {/* Capturar a chave automaticamente (o login do demo tem reCAPTCHA; faz-se à mão uma vez) */}
+      <div className="rounded-lg border border-bet62-border bg-bet62-surface-2 p-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold">Capturar a chave automaticamente</span>
+          <button onClick={() => void newCapture()} disabled={capBusy} className="inline-flex items-center gap-2 rounded-lg bg-bet62-primary px-3 py-2 text-xs font-bold text-onbrand disabled:opacity-50">
+            {capBusy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} Gerar captura
+          </button>
+        </div>
+        <p className="mt-1 text-[11px] text-white/45">
+          O login do demo da BETBY tem reCAPTCHA, por isso o servidor não entra sozinho. Em vez da chave à mão: gere um código aqui, abra o demo, faça login (uma vez) e corra o atalho — a chave vem sozinha e renova-se enquanto a aba ficar aberta.
+        </p>
+        {cap && (
+          <div className="mt-3 space-y-3 text-xs">
+            {capStat?.lastAt && (
+              <p className="flex items-center gap-2 font-semibold text-emerald-500">
+                <CheckCircle2 size={15} /> Chave recebida ✓ {capStat.lastAccount ? `(${capStat.lastAccount})` : ''} às {new Date(capStat.lastAt).toLocaleTimeString('pt-PT')}
+              </p>
+            )}
+            <ol className="list-decimal space-y-1.5 pl-4 text-white/60">
+              <li>Abra <a href="https://demo.betby.com" target="_blank" rel="noreferrer" className="text-sky-300 underline">demo.betby.com</a> noutro separador e faça login (resolva o reCAPTCHA).</li>
+              <li>
+                Arraste este atalho para a barra de favoritos e, já no demo, clique nele:{' '}
+                <a
+                  href={`javascript:${encodeURIComponent(captureSnippet(cap.origin, cap.code))}`} // eslint-disable-line no-script-url
+                  onClick={(e) => e.preventDefault()}
+                  className="mx-1 inline-block rounded-md border border-bet62-primary bg-bet62-primary/15 px-2 py-0.5 font-bold text-bet62-primary"
+                  draggable
+                >
+                  Capturar chave BETBY
+                </a>
+              </li>
+              <li>
+                Ou, no demo, abra F12 → Consola, cole o código abaixo e carregue Enter:
+                <div className="mt-1.5 flex items-start gap-2">
+                  <pre className="max-h-32 min-w-0 flex-1 overflow-auto whitespace-pre-wrap break-all rounded-md bg-black/40 p-2 font-mono text-[10px] text-white/55">{captureSnippet(cap.origin, cap.code)}</pre>
+                  <button
+                    onClick={() => void navigator.clipboard.writeText(captureSnippet(cap.origin, cap.code)).then(() => setCopiedCode(true))}
+                    className="shrink-0 rounded-md bg-bet62-primary px-2 py-1 font-bold text-onbrand"
+                  >
+                    {copiedCode ? 'Copiado ✓' : 'Copiar'}
+                  </button>
+                </div>
+              </li>
+            </ol>
+            <p className="text-white/40">
+              Código de uso único {capStat && !capStat.active ? '(expirado — gere outro)' : capStat?.expiresInSec ? `válido mais ${Math.max(0, Math.round(capStat.expiresInSec / 60))} min` : ''}. O código nunca mostra a chave; o atalho só lê o armazenamento do demo no seu navegador.
+            </p>
           </div>
         )}
       </div>

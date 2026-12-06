@@ -75,9 +75,22 @@ export async function discoverBetbyToken({ maxScripts = 40 } = {}): Promise<Disc
         // endereço inválido
       }
     };
-    for (const m of r.text.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)) add(m[1], 'script', isPage);
-    for (const m of r.text.matchAll(/<link[^>]+href=["']([^"']+)["'][^>]*>/gi)) if (/\.m?js|modulepreload|preload/i.test(m[0])) add(m[1], 'link', isPage);
-    for (const m of r.text.matchAll(/<(?:iframe|frame)[^>]+src=["']([^"']+)["']/gi)) add(m[1], 'iframe', true);
+    // src/href com ou sem aspas: o demo da BETBY serve o bundle com o atributo sem aspas
+    // (<script src=/static/js/app.<hash>.js>), que a versão antiga não apanhava.
+    const attr = (name: string) => new RegExp(`${name}=(?:"([^"]+)"|'([^']+)'|([^\\s">]+))`, 'i');
+    for (const m of r.text.matchAll(/<script\b[^>]*>/gi)) {
+      const a = attr('src').exec(m[0]);
+      if (a) add(a[1] ?? a[2] ?? a[3], 'script', isPage);
+    }
+    for (const m of r.text.matchAll(/<link\b[^>]*>/gi)) {
+      if (!/\.m?js|modulepreload|preload/i.test(m[0])) continue;
+      const a = attr('href').exec(m[0]);
+      if (a) add(a[1] ?? a[2] ?? a[3], 'link', isPage);
+    }
+    for (const m of r.text.matchAll(/<(?:iframe|frame)\b[^>]*>/gi)) {
+      const a = attr('src').exec(m[0]);
+      if (a) add(a[1] ?? a[2] ?? a[3], 'iframe', true);
+    }
     for (const m of r.text.matchAll(/(?:location(?:\.href)?\s*=|window\.open\()\s*["'`](https?:\/\/[^"'`]+)["'`]/gi)) add(m[1], 'iframe', true);
     for (const m of r.text.matchAll(/["'`]((?:https?:\/\/[a-z0-9.-]+)?(?:\.{0,2}\/)[a-z0-9_\-./]+\.m?js)["'`]/gi)) add(m[1], 'script', isPage);
     // Rotas de login / sessão / token.
