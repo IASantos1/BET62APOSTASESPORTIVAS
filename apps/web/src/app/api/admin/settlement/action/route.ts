@@ -15,6 +15,8 @@ const LEG: LegStatus[] = ['won', 'lost', 'void', 'half_won', 'half_lost'];
  *  { type: 'bet', betId, action: approve|reject } — bilhete em análise (recusar devolve o valor)
  *  { type: 'final', eventId, home, away, ht? }    — resultado final escrito pelo operador
  *  { type: 'cancel', eventId }                    — jogo cancelado: anula as seleções
+ *  { type: 'run' }                                — corre já um ciclo do motor de liquidação do servidor
+ *  { type: 'approve_unconfirmed' }                — aprova todos os bilhetes ganhos que só esperam a confirmação das odds
  */
 export const POST = route(async (req: Request) => {
   try {
@@ -36,6 +38,25 @@ async function act(req: Request) {
       return leg ? setLeg(c, leg, status, 'admin', 'Decisão do operador') : false;
     });
     return ok ? json({ ok: true }) : fail('Seleção já decidida ou inexistente.');
+  }
+  if (b.type === 'run') {
+    const { settleCycle } = await import('../../../../../lib/server/settle-worker');
+    return json({ ok: true, status: await settleCycle('admin', true) });
+  }
+  if (b.type === 'approve_unconfirmed') {
+    const ids = await tx(async (c) => (await c.query<{ id: string }>("SELECT id FROM bets WHERE status = 'review' AND note = 'Ganha, com as odds por confirmar' ORDER BY id LIMIT 500 FOR UPDATE")).rows.map((r) => r.id));
+    let n = 0;
+    for (const id of ids) {
+      const ok = await tx(async (c) => {
+        const r = await c.query("UPDATE bets SET status = 'open', odds_check = 'ok', note = 'Aprovada pelo operador' WHERE id = $1 AND status = 'review' RETURNING id", [id]);
+        if (!r.rowCount) return false;
+        await finalizeBet(c, id, 'admin');
+        await c.query('INSERT INTO settlements (bet_id, action, source) VALUES ($1, $2, $3)', [id, 'bet_approved', 'admin']);
+        return true;
+      });
+      if (ok) n += 1;
+    }
+    return json({ ok: true, approved: n });
   }
   if (b.type === 'bet') {
     const approve = b.action === 'approve';

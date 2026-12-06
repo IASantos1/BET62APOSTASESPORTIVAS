@@ -1,5 +1,5 @@
 import { isEventFinished } from '../lifecycle';
-import { applyDeltas, applyDictionaries, emptyDictionaries, oddsStale, rebuildFromSnapshots, versionsOf, type BetbyEvent, type BetbyFeed } from '../betby-core';
+import { applyDeltas, applyDictionaries, emptyDictionaries, oddsStale, rebuildFromSnapshots, versionsOf, type BetbyEvent, type BetbyFeed, type BetbyOutcome } from '../betby-core';
 
 // O feed da BETBY também no servidor (o Railway é aceite pela BETBY): ao vivo a cada 1 s, pré-jogo
 // a cada 60 s, para validar as apostas no momento em que são feitas — odd atual, seleção suspensa
@@ -27,6 +27,54 @@ const feeds = (g.__bbFeeds ??= {
   live: { store: new Map(), applied: new Set(), okAt: 0, fullAt: 0, error: null, busy: false },
   prematch: { store: new Map(), applied: new Set(), okAt: 0, fullAt: 0, error: null, busy: false },
 });
+
+const gg = globalThis as unknown as { __bbGone?: Map<string, { event: BetbyEvent; at: number }> };
+const gone = (gg.__bbGone ??= new Map());
+
+/** O jogo no feed do servidor (ao vivo, depois pré-jogo) ou, se saiu do ao vivo há pouco, o último estado visto. */
+export function feedEvent(id: string): { event: BetbyEvent; where: 'live' | 'prematch' | 'gone'; at: number } | null {
+  for (const feed of ['live', 'prematch'] as BetbyFeed[]) {
+    const ev = feeds[feed].store.get(id);
+    if (ev && feedHealthy(feed)) return { event: ev, where: feed, at: feeds[feed].okAt };
+  }
+  const g2 = gone.get(id);
+  return g2 ? { event: g2.event, where: 'gone', at: g2.at } : null;
+}
+
+/**
+ * Pré-jogo leve: lê as páginas do feed uma a uma e guarda só os jogos pedidos (sem montar o quadro
+ * inteiro de ~15 MB). Serve para confirmar as odds de bilhetes de pré-jogo sem o painel aberto.
+ */
+export async function prematchEvents(ids: Set<string>): Promise<Map<string, BetbyEvent>> {
+  const out = new Map<string, BetbyEvent>();
+  if (!ids.size) return out;
+  const url = (v: string | number) => `${base()}/api/v4/prematch/brand/${brand()}/${locale()}/${v}`;
+  const index = await getJson(url(0));
+  const take = (payload: Record<string, unknown>) => {
+    const events = payload?.events as Record<string, Record<string, unknown> | null> | undefined;
+    if (!events || typeof events !== 'object') return;
+    for (const id of ids) {
+      const raw = events[id];
+      if (!raw) continue;
+      const markets: BetbyEvent['markets'] = {};
+      for (const [m, variants] of Object.entries((raw.markets ?? {}) as Record<string, Record<string, Record<string, unknown> | null> | null>)) {
+        if (!variants) continue;
+        const clean: Record<string, Record<string, BetbyOutcome>> = {};
+        for (const [v, o] of Object.entries(variants)) if (o) clean[v] = o as Record<string, BetbyOutcome>;
+        if (Object.keys(clean).length) markets[m] = clean;
+      }
+      out.set(id, { id, state: raw.state as BetbyEvent['state'], score: raw.score as BetbyEvent['score'], markets });
+    }
+  };
+  take(index);
+  for (const v of versionsOf(index)) {
+    if (out.size === ids.size) break;
+    const page = await getJson(url(v)).catch(() => null);
+    if (page) take(page);
+    await new Promise((r) => setImmediate(r));
+  }
+  return out;
+}
 
 async function getJson(url: string) {
   const ctl = new AbortController();
@@ -72,7 +120,15 @@ export async function syncFeed(feed: BetbyFeed) {
         // Cede o processador entre versões (o pré-jogo tem milhares de jogos): o resto do servidor
         // continua a responder enquanto o quadro é refeito.
         await new Promise((r) => setImmediate(r));
-        s.store = rebuildFromSnapshots(s.store, pages as Record<string, unknown>[], undefined, Date.now(), feed === 'live');
+        const next = rebuildFromSnapshots(s.store, pages as Record<string, unknown>[], undefined, Date.now(), feed === 'live');
+        // Jogos que saem do feed ao vivo ficam guardados 6 h com o último estado: a liquidação usa-os
+        // quando a BETBY tira o jogo do feed no mesmo instante em que o dá por terminado.
+        if (feed === 'live') {
+          const now = Date.now();
+          for (const [id, ev] of s.store) if (!next.has(id)) gone.set(id, { event: ev, at: now });
+          for (const [id, x] of gone) if (now - x.at > 6 * 3600_000 || next.has(id)) gone.delete(id);
+        }
+        s.store = next;
         await new Promise((r) => setImmediate(r));
         s.applied = new Set(versions);
       }
