@@ -24,7 +24,7 @@ import { closeDecidedMarkets } from '../../../../lib/lifecycle';
 import { useMarketTooltips } from '../../../../lib/tooltips';
 import { LiveClockText } from '../../../../lib/clock';
 import { useSportsTracker } from '../../../../components/sports/SportsTrackerContext';
-import { BETBY_CONFIG, type BetbyMarkets } from '../../../../lib/betby';
+import { type BetbyMarkets } from '../../../../lib/betby';
 
 // Nomes curados dos mercados mais comuns (ids Betradar usados pela BETBY). Têm prioridade sobre o
 // catálogo oficial porque já estão em português e são mais descritivos ("Total de golos" vs "Total").
@@ -683,15 +683,11 @@ function Inner({ id }: { id: string }) {
   const activeCat = cat !== 'todos' && counts.has(cat) ? cat : 'todos';
   const shown = activeCat === 'todos' ? markets : markets.filter(([m]) => marketCategory(m) === activeCat);
   const broadcast = bbId ? broadcasts.get(bbId)?.find((b) => b.url)?.url : undefined;
-  // Estatísticas: o widget do side feed que traz um endereço próprio (Oddin/Betgenius), senão a
-  // página de estatísticas da BETBY (ui.invisiblesport.com/stats.html), que só existe para jogos
-  // com fornecedor de estatísticas associado (os que têm widgets no side feed).
-  const statsWidget = sideWidgets?.find((w) => w.url && /statistic/i.test(w.type))?.url;
-  const statsFrame =
-    statsWidget ??
-    (sideWidgets?.length
-      ? `https://ui.invisiblesport.com/stats.html?brandId=${encodeURIComponent(BETBY_CONFIG.brandId)}&eventId=${encodeURIComponent(bbId ?? '')}&lang=${encodeURIComponent(BETBY_CONFIG.locale)}`
-      : null);
+  // Estatísticas: só o widget do side feed que traz um endereço próprio de estatísticas
+  // (Oddin/Betgenius). A página genérica ui.invisiblesport.com/stats.html costuma devolver uma
+  // página em branco para jogos sem fornecedor de estatísticas associado (ex.: pré-jogo), por isso
+  // deixa de ser usada como alternativa — nesses casos mostra-se a mensagem informativa em baixo.
+  const statsFrame = sideWidgets?.find((w) => w.url && /statistic/i.test(w.type))?.url ?? null;
   const league = leagueApiId(e.sport, e.league, e.country);
   const extraStats = pairsOf(betbyStats.data);
   const distRows = (distribution.markets ?? [])
@@ -816,8 +812,8 @@ function Inner({ id }: { id: string }) {
             </div>
           )}
           {statsFrame && (
-            <div className="overflow-hidden rounded-2xl border border-bet62-border bg-bet62-surface/50">
-              <iframe src={statsFrame} title="Estatísticas do jogo" className="block h-[420px] w-full md:h-[520px]" allow="fullscreen" />
+            <div className="overflow-hidden rounded-2xl border border-bet62-border bg-bet62-bg">
+              <iframe src={statsFrame} title="Estatísticas do jogo" loading="lazy" className="block h-[420px] w-full md:h-[520px]" allow="fullscreen" />
             </div>
           )}
           {extraStats.length > 0 && (
