@@ -356,7 +356,7 @@ export function MirrorCard() {
           </button>
         </div>
         <p className="mt-1 text-[11px] text-white/45">
-          O login do demo da BETBY tem reCAPTCHA, por isso o servidor não entra sozinho. Em vez da chave à mão: gere um código aqui, abra o demo, faça login (uma vez) e corra o atalho — a chave vem sozinha e renova-se enquanto a aba ficar aberta.
+          O login do demo da BETBY tem reCAPTCHA, por isso o servidor não entra sozinho. Em vez da chave à mão: gere um código aqui, abra o demo, faça login (uma vez) e corra o atalho — a chave vem sozinha. Logo que chega, o servidor estende-a para 7 dias e depois mantém-na viva pela própria BETBY (gera tokens novos para a MESMA conta): não é preciso voltar a registar nem a fazer login.
         </p>
         {cap && (
           <div className="mt-3 space-y-3 text-xs">
