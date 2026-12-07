@@ -75,7 +75,12 @@ export const POST = route(async (req: Request) => {
   }
   if (b.action === 'newCapture') {
     const c = await newCaptureCode();
-    const origin = new URL(req.url).origin;
+    // Atrás do proxy do Railway, req.url traz o host interno (0.0.0.0:8080). O URL público vem dos
+    // cabeçalhos encaminhados — é esse que o atalho tem de chamar.
+    const h = req.headers;
+    const host = h.get('x-forwarded-host') ?? h.get('host') ?? new URL(req.url).host;
+    const proto = (h.get('x-forwarded-proto')?.split(',')[0] ?? (host.startsWith('localhost') ? 'http' : 'https')).trim();
+    const origin = `${proto}://${host}`;
     return json({ ok: true, code: c.code, origin });
   }
   if (b.action === 'captureStatus') return json(await captureStatus());
