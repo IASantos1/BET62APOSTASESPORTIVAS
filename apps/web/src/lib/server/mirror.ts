@@ -152,7 +152,17 @@ export async function captureFromTokens(code: string, tokens: string[]): Promise
   good.sort((a, b) => (Number(jwtPayload(b)?.exp) || 0) - (Number(jwtPayload(a)?.exp) || 0));
   const token = good[0];
   await saveMirrorSettings({ token });
-  const info = tokenInfo(token);
+  let info = tokenInfo(token);
+  // Logo após capturar, estende já a validade da MESMA conta para 7 dias (PATCH, sem reCAPTCHA).
+  // Assim, mesmo que o login do demo dê uma chave de validade curta, a conta não expira antes da
+  // renovação periódica — não é preciso voltar a registar, basta a renovação gerar novos tokens.
+  try {
+    const fresh = await refreshDemoToken(true);
+    if (fresh.ok) {
+      const after = (await getMirrorSettings()).token;
+      if (after) info = tokenInfo(after);
+    }
+  } catch { /* melhor esforço: a renovação periódica volta a tentar */ }
   // O código fica ativo (renovação automática enquanto a aba do demo estiver aberta).
   await saveCapture({ ...s, lastAt: new Date().toISOString(), lastSub: info?.sub ?? null, lastAccount: info?.account ?? null });
   return { saved: true, account: info?.account ?? null, sub: info?.sub ?? null, expiresAt: info?.expiresAt ?? null };
