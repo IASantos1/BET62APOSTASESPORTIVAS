@@ -4,7 +4,7 @@
 // cada odd clicável para o boletim.
 import Link from 'next/link';
 import * as React from 'react';
-import { Activity, ArrowLeft, BarChart3, Clock3, MonitorPlay } from 'lucide-react';
+import { Activity, ArrowLeft, BarChart3, Clock3, Loader2, MonitorPlay } from 'lucide-react';
 import { SportsShell } from '../../../../components/sports/SportsShell';
 import { EmptyPanel } from '../../../../components/sports/blocks';
 import { LeagueLogo, TeamLogo, leagueApiId } from '../../../../components/sports/Logos';
@@ -452,6 +452,35 @@ function useBetbyStats(id: string, feed: 'live' | 'prematch', tpl: string | null
   return { data, error };
 }
 
+// ---- Estatísticas pré-jogo (GOAL API): H2H, classificação, forma, casa/fora ----
+interface GoalFormGame { date: string | null; opponent: string; home: boolean; score: string; result: 'W' | 'D' | 'L' }
+interface GoalForm { games: GoalFormGame[]; won: number; drawn: number; lost: number }
+interface GoalVenue { source: 'season' | 'recent'; played: number; won: number; drawn: number; lost: number; goalsFor: number | null; goalsAgainst: number | null; games: GoalFormGame[] }
+interface GoalH2H { total: number; homeWins: number; draws: number; awayWins: number; homeGoals: number; awayGoals: number; avgGoals?: number; recent: Array<{ date: string | null; home: string; away: string; homeScore: number; awayScore: number }> }
+interface GoalStandRow { position: number | null; team: string; played: number | null; won: number | null; drawn: number | null; lost: number | null; goalsFor: number | null; goalsAgainst: number | null; points: number | null; side: 'home' | 'away' | null }
+interface GoalStandings { name: string | null; rows: GoalStandRow[] }
+interface Insights { h2h: GoalH2H | null; standings: GoalStandings | null; form: { home: GoalForm | null; away: GoalForm | null } | null; venue: { home: GoalVenue | null; away: GoalVenue | null } | null }
+
+function useInsights(id: string, home: string, away: string, startMs: number | null | undefined, covered: boolean, on: boolean) {
+  const [data, setData] = React.useState<Insights | null>(null);
+  const [loading, setLoading] = React.useState(false);
+  const start = startMs ? new Date(startMs).toISOString() : '';
+  React.useEffect(() => {
+    if (!on || !covered || !id || !home || !away || !start) return;
+    let stop = false;
+    setLoading(true);
+    const qs = new URLSearchParams({ id, home, away, start, covered: '1' });
+    fetch(`/api/stats/insights?${qs}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((j: Insights) => !stop && setData(j))
+      .catch(() => !stop && setData(null))
+      .finally(() => !stop && setLoading(false));
+    return () => { stop = true; };
+  }, [id, home, away, start, covered, on]);
+  const has = !!(data && (data.h2h || data.standings?.rows.length || data.form?.home || data.form?.away || data.venue?.home || data.venue?.away));
+  return { data, loading, has };
+}
+
 function pairsOf(v: unknown, prefix = '', out: { key: string; home: number; away: number }[] = [], depth = 0) {
   if (!v || typeof v !== 'object' || depth > 8) return out;
   const o = v as Record<string, unknown>;
@@ -513,6 +542,126 @@ function StatBars({ rows }: { rows: { key: string; home: number; away: number }[
   );
 }
 
+const insCard = 'rounded-2xl border border-bet62-border bg-bet62-surface/50 p-4';
+const insHead = 'mb-3 text-sm font-extrabold uppercase tracking-wide text-white/60';
+const RES_CLS: Record<'W' | 'D' | 'L', string> = { W: 'bg-emerald-500 text-black', D: 'bg-white/25 text-white', L: 'bg-bet62-primary text-onbrand' };
+const RES_LBL: Record<'W' | 'D' | 'L', string> = { W: 'V', D: 'E', L: 'D' };
+const shortDate = (d: string | null) => (d ? new Date(d).toLocaleDateString('pt-PT', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '');
+const pctOf = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
+
+function GameRow({ g }: { g: GoalFormGame }) {
+  return (
+    <div className="flex items-center gap-2 text-xs">
+      <span className={cn('grid h-5 w-5 shrink-0 place-items-center rounded text-[10px] font-black', RES_CLS[g.result])}>{RES_LBL[g.result]}</span>
+      <span className="flex-1 truncate text-white/70">{g.home ? 'vs' : 'em'} {g.opponent} <b className="font-mono">{g.score}</b></span>
+      <span className="text-white/40">{shortDate(g.date)}</span>
+    </div>
+  );
+}
+
+/** Painel de estatísticas pré-jogo da GOAL API: H2H, casa/fora, forma e classificação. */
+function InsightsPanel({ ins, homeName, awayName }: { ins: Insights; homeName: string; awayName: string }) {
+  const h = ins.h2h;
+  const totalH2H = h ? h.homeWins + h.draws + h.awayWins : 0;
+  const venueSide = (v: GoalVenue | null, name: string, where: string) => (
+    <div className="space-y-1.5">
+      <h4 className="text-xs font-bold">{name} <span className="font-normal text-white/45">{where}</span></h4>
+      {v ? (
+        <>
+          <div className="flex h-1.5 overflow-hidden rounded-full bg-white/10">
+            <span className="bg-emerald-500" style={{ width: `${pctOf(v.won, v.played)}%` }} />
+            <span className="bg-white/40" style={{ width: `${pctOf(v.drawn, v.played)}%` }} />
+            <span className="bg-bet62-primary" style={{ width: `${pctOf(v.lost, v.played)}%` }} />
+          </div>
+          <p className="text-[11px] text-white/50">{v.source === 'season' ? 'Época' : `Últimos ${v.played}`}: {pctOf(v.won, v.played)}% vitórias{v.goalsFor !== null ? ` · golos ${v.goalsFor}-${v.goalsAgainst}` : ''}</p>
+          <div className="space-y-1">{v.games.map((g, i) => <GameRow key={i} g={g} />)}</div>
+        </>
+      ) : <p className="text-xs text-white/40">Sem dados.</p>}
+    </div>
+  );
+  const formBlock = (f: GoalForm | null, name: string) => (f ? (
+    <div className={insCard}>
+      <h3 className={insHead}>Forma · {name}</h3>
+      <p className="mb-2 text-xs text-white/55"><b className="text-emerald-500">{f.won}V</b> · <b className="text-white/70">{f.drawn}E</b> · <b className="text-bet62-primary">{f.lost}D</b> <span className="text-white/40">(últimos {f.games.length})</span></p>
+      <div className="space-y-1">{f.games.map((g, i) => <GameRow key={i} g={g} />)}</div>
+    </div>
+  ) : null);
+  return (
+    <div className="space-y-3">
+      {h && (
+        <div className={insCard}>
+          <h3 className={insHead}>Confrontos diretos</h3>
+          <div className="grid grid-cols-3 text-center">
+            <div><div className="text-xl font-black text-emerald-500">{h.homeWins}</div><div className="truncate text-[11px] text-white/55">{homeName}</div></div>
+            <div><div className="text-xl font-black text-white/70">{h.draws}</div><div className="text-[11px] text-white/55">Empates</div></div>
+            <div><div className="text-xl font-black text-bet62-primary">{h.awayWins}</div><div className="truncate text-[11px] text-white/55">{awayName}</div></div>
+          </div>
+          <div className="my-2 flex h-1.5 overflow-hidden rounded-full bg-white/10">
+            <span className="bg-emerald-500" style={{ width: `${pctOf(h.homeWins, totalH2H)}%` }} />
+            <span className="bg-white/40" style={{ width: `${pctOf(h.draws, totalH2H)}%` }} />
+            <span className="bg-bet62-primary" style={{ width: `${pctOf(h.awayWins, totalH2H)}%` }} />
+          </div>
+          <p className="mb-2 text-center text-[11px] text-white/45">Golos: {h.homeGoals}-{h.awayGoals} · média {h.avgGoals} por jogo</p>
+          <div className="space-y-1">
+            {h.recent.map((r, i) => (
+              <div key={i} className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-white/40">{shortDate(r.date)}</span>
+                <span className="flex-1 truncate text-center text-white/70">{r.home} <b className="font-mono">{r.homeScore}-{r.awayScore}</b> {r.away}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      {ins.venue && (ins.venue.home || ins.venue.away) && (
+        <div className={insCard}>
+          <h3 className={insHead}>Em casa e fora</h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {venueSide(ins.venue.home, homeName, 'em casa')}
+            {venueSide(ins.venue.away, awayName, 'fora')}
+          </div>
+        </div>
+      )}
+      {formBlock(ins.form?.home ?? null, homeName)}
+      {formBlock(ins.form?.away ?? null, awayName)}
+      {ins.standings && ins.standings.rows.length > 0 && (
+        <div className={insCard}>
+          <h3 className={insHead}>{ins.standings.name || 'Classificação'}</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead className="text-white/45">
+                <tr className="text-left">
+                  <th className="py-1 pr-2 font-semibold">#</th>
+                  <th className="py-1 pr-2 font-semibold">Equipa</th>
+                  <th className="py-1 px-1 text-center font-semibold">J</th>
+                  <th className="py-1 px-1 text-center font-semibold">V</th>
+                  <th className="py-1 px-1 text-center font-semibold">E</th>
+                  <th className="py-1 px-1 text-center font-semibold">D</th>
+                  <th className="py-1 px-1 text-center font-semibold">GM:GS</th>
+                  <th className="py-1 pl-1 text-center font-bold">Pts</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ins.standings.rows.map((r) => (
+                  <tr key={`${r.position}-${r.team}`} className={cn('border-t border-bet62-border/50', r.side && 'bg-bet62-primary/10')}>
+                    <td className="py-1.5 pr-2 font-mono text-white/60">{r.position}</td>
+                    <td className={cn('py-1.5 pr-2 font-semibold', r.side && 'text-bet62-primary')}>{r.team}</td>
+                    <td className="py-1.5 px-1 text-center font-mono">{r.played}</td>
+                    <td className="py-1.5 px-1 text-center font-mono text-emerald-500">{r.won}</td>
+                    <td className="py-1.5 px-1 text-center font-mono text-white/60">{r.drawn}</td>
+                    <td className="py-1.5 px-1 text-center font-mono text-bet62-primary">{r.lost}</td>
+                    <td className="py-1.5 px-1 text-center font-mono text-white/55">{r.goalsFor}:{r.goalsAgainst}</td>
+                    <td className="py-1.5 pl-1 text-center font-mono font-black">{r.points}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 type View = 'mercados' | 'tracker' | 'live' | 'estatisticas';
 
 function Inner({ id }: { id: string }) {
@@ -542,6 +691,9 @@ function Inner({ id }: { id: string }) {
   const fullMarketState = useFullMarkets(bbId ?? '', feed, bbId && bbMarkets ? endpoint : null);
   const fullMarkets = fullMarketState.markets;
   const betbyStats = useBetbyStats(bbId ?? '', feed, bbId ? cfg?.statsEndpoint : null, view === 'estatisticas');
+  // Estatísticas pré-jogo (GOAL API): só futebol de liga coberta, fora do ao vivo e com o separador aberto.
+  const insCovered = !!e && e.sport === 'futebol' && leagueApiId(e.sport, e.league, e.country) !== null;
+  const insights = useInsights(id, e?.home ?? '', e?.away ?? '', e?.startTime, insCovered, !live && view === 'estatisticas');
   const sideWidgets = bbId ? widgets.get(bbId) : undefined;
   const tracker = live && e ? trackerFor(e.raw, e.betbySport, cfg?.trackerField, sideWidgets, true) : null;
   React.useEffect(() => {
@@ -846,9 +998,14 @@ function Inner({ id }: { id: string }) {
               </div>
             </div>
           )}
+          {/* Estatísticas pré-jogo pela GOAL API (futebol): H2H, classificação, forma, casa/fora. */}
+          {!live && insights.has && insights.data && <InsightsPanel ins={insights.data} homeName={e.home} awayName={e.away} />}
+          {!live && insights.loading && !insights.has && (
+            <p className="flex items-center gap-2 text-xs text-white/50"><Loader2 size={14} className="animate-spin" /> A carregar estatísticas…</p>
+          )}
           {betbyStats.error && <EmptyPanel>Estatísticas da BETBY indisponíveis: {betbyStats.error}</EmptyPanel>}
-          {!stats.length && !extraStats.length && !distRows.length && !statsFrame && !betbyStats.error && (
-            <EmptyPanel>{live ? 'A BETBY não enviou estatísticas para este evento.' : cfg?.statsEndpoint ? 'A fonte configurada não devolveu estatísticas pré-jogo para este evento.' : 'Sem fonte de estatísticas pré-jogo configurada. O feed de odds da BETBY não inclui, por si só, forma, confrontos diretos ou estatísticas históricas.'}</EmptyPanel>
+          {!stats.length && !extraStats.length && !distRows.length && !statsFrame && !betbyStats.error && !insights.has && !(!live && insights.loading) && (
+            <EmptyPanel>{live ? 'A BETBY não enviou estatísticas para este evento.' : insCovered ? 'Sem estatísticas pré-jogo disponíveis para este jogo de momento.' : 'Estatísticas pré-jogo (confrontos diretos, classificação e forma) só estão disponíveis para o futebol das ligas suportadas.'}</EmptyPanel>
           )}
         </section>
       )}

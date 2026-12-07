@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { isAdminAuthorized } from '../../../../lib/admin-auth';
 import { apiCall, apiSportsStatus, logoCacheStatus, warmLeaguePacks } from '../../../../lib/server/apisports';
+import { goalApiProbe, goalApiStatus } from '../../../../lib/server/goalapi';
 import { softbetConfigured, softbetEurUsdRateConfigured } from '../../../../lib/server/softbet';
 import { hasDatabase, one } from '../../../../lib/server/db';
 
@@ -20,6 +21,15 @@ export async function GET(req: Request) {
       apiFootball.test = { ok: false, error: e instanceof Error ? e.message : String(e) };
     }
   }
+  // GOAL API (estatísticas pré-jogo). Com ?test=1 faz um pedido real (jogos de hoje).
+  const goalApi: Record<string, unknown> = { ...goalApiStatus() };
+  if (test && goalApi.enabled) {
+    try {
+      goalApi.test = { ok: true, ...(await goalApiProbe()) };
+    } catch (e) {
+      goalApi.test = { ok: false, error: e instanceof Error ? e.message : String(e) };
+    }
+  }
   // Base de dados (contas e carteira): sempre testada, é barato.
   const database: Record<string, unknown> = { configured: hasDatabase() };
   if (hasDatabase()) {
@@ -33,9 +43,11 @@ export async function GET(req: Request) {
   return NextResponse.json({
     database,
     apiFootball,
+    goalApi,
     softbet: { configured: softbetConfigured(), eurUsdRateConfigured: softbetEurUsdRateConfigured() },
     env: {
       API_FOOTBALL_KEY: !!process.env.API_FOOTBALL_KEY,
+      GOAL_API_KEY: !!process.env.GOAL_API_KEY,
       SOFTBET_API_KEY: !!process.env.SOFTBET_API_KEY,
       SOFTBET_API_SECRET: !!process.env.SOFTBET_API_SECRET,
       SOFTBET_EUR_USD_RATE: softbetEurUsdRateConfigured(),
