@@ -15,21 +15,21 @@ const LINK_COLS = [
     ],
   },
   {
-    title: 'Legal',
-    links: [
-      { label: 'Termos e Condições', href: '/termos' },
-      { label: 'Política de Privacidade', href: '/privacidade' },
-      { label: 'Cookies', href: '/cookies' },
-      { label: 'Responsabilidade Social', href: '/jogo-responsavel' },
-    ],
-  },
-  {
     title: 'Apoio ao Cliente',
     links: [
       { label: 'Central de Ajuda', href: '/ajuda' },
       { label: 'Contacto', href: '/contacto' },
       { label: 'Métodos de Pagamento', href: '/pagamentos' },
       { label: 'Regras de Apostas', href: '/regras' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Termos e Condições', href: '/termos' },
+      { label: 'Política de Privacidade', href: '/privacidade' },
+      { label: 'Cookies', href: '/cookies' },
+      { label: 'Responsabilidade Social', href: '/jogo-responsavel' },
     ],
   },
 ];

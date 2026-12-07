@@ -281,6 +281,36 @@ async function fetchVersions(feed: BetbyFeed, versions: string[], signal: AbortS
 }
 
 /**
+ * Faz polling de `load` a cada `intervalMs`, mas PÁRA enquanto a aba está escondida (poupa CPU e
+ * evita que o parse do feed trave a interação). Ao voltar a ficar visível, lê logo. Como cada ciclo
+ * só agenda o seguinte quando termina, duas leituras nunca se sobrepõem.
+ */
+function useVisiblePolling(load: () => void | Promise<void>, intervalMs: number) {
+  React.useEffect(() => {
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        try { await load(); } catch { /* o próprio load trata os erros */ }
+      }
+      if (!stop) timer = setTimeout(tick, document.hidden ? intervalMs * 4 : intervalMs);
+    };
+    void tick();
+    const onVisible = () => {
+      if (stop || document.hidden) return;
+      clearTimeout(timer);
+      void tick();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [load, intervalMs]);
+}
+
+/**
  * Lê o feed no navegador a cada `intervalMs` e mantém o estado atual de cada jogo.
  * Só as versões novas do índice são descarregadas (as já aplicadas não mudam), em paralelo; o último
  * quadro fica guardado no navegador para a página seguinte abrir logo com ele.
@@ -368,11 +398,7 @@ export function useBetbyFeed(feed: BetbyFeed, intervalMs = 15000) {
     }
   }, [feed, publish]);
 
-  React.useEffect(() => {
-    void load();
-    const id = setInterval(() => void load(), intervalMs);
-    return () => clearInterval(id);
-  }, [load, intervalMs]);
+  useVisiblePolling(load, intervalMs);
 
   return { events, dictionaries, lastEventUpdates, loading, error, updatedAt, reload: load };
 }
@@ -420,11 +446,7 @@ export function useBetbySide(intervalMs = 20000) {
     }
   }, []);
 
-  React.useEffect(() => {
-    void load();
-    const id = setInterval(() => void load(), intervalMs);
-    return () => clearInterval(id);
-  }, [load, intervalMs]);
+  useVisiblePolling(load, intervalMs);
 
   return { widgets, broadcasts, loading };
 }
