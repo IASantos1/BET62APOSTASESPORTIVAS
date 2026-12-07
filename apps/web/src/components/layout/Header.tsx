@@ -125,9 +125,7 @@ export function Header() {
           </div>
 
           <div className="flex min-w-0 shrink-0 items-center gap-2 lg:gap-3">
-            <div className={isAuthenticated ? 'hidden md:flex' : 'flex'}>
-              <MyBetsButton />
-            </div>
+            <MyBetsButton />
             {!isAuthenticated || !user ? (
               <>
                 <Link
@@ -217,11 +215,11 @@ export function Header() {
                 <div className="md:hidden flex min-w-0 items-center gap-1.5">
                   <button
                     onClick={() => router.push('/carteira/deposito')}
-                    className="inline-flex h-9 min-w-0 items-center gap-1 rounded-xl bg-bet62-primary px-2 text-white shadow-md active:scale-[0.98]"
-                    aria-label="Saldo"
+                    className="inline-flex h-9 min-w-0 items-center gap-1 rounded-xl bg-bet62-primary px-1.5 text-white shadow-md active:scale-[0.98]"
+                    aria-label="Saldo (abrir depósito)"
                   >
-                    <Wallet size={13} className="shrink-0" />
-                    <span className="truncate font-mono text-xs font-bold leading-none">{formatCurrencyEUR(balance)}</span>
+                    <Wallet size={12} className="shrink-0" />
+                    <span className="truncate font-mono text-[10px] font-bold leading-none">{formatCurrencyEUR(balance)}</span>
                   </button>
                   <div className="relative shrink-0">
                     <button
