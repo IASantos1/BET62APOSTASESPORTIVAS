@@ -127,6 +127,21 @@ export function MirrorCard() {
       clearInterval(t);
     };
   }, [cap]);
+  const [refreshing, setRefreshing] = React.useState(false);
+  const [refreshMsg, setRefreshMsg] = React.useState<string | null>(null);
+  const runRefresh = async () => {
+    setRefreshing(true);
+    setRefreshMsg(null);
+    try {
+      const r = await post({ action: 'refreshNow' });
+      setRefreshMsg(r.ok ? `Renovada ✓${r.expiresAt ? ` (válida até ${new Date(r.expiresAt).toLocaleString('pt-PT')})` : ''}` : `Não renovou: ${r.error ?? r.skipped ?? '—'}`);
+    } catch (e) {
+      setRefreshMsg((e as Error).message);
+    } finally {
+      setRefreshing(false);
+      void load();
+    }
+  };
   const runDiscover = async () => {
     setDiscovering(true);
     setDisc(null);
@@ -409,9 +424,27 @@ export function MirrorCard() {
           </button>
         </div>
         <p className="mt-2 text-[11px] text-white/45">
-          Como obter: em demo.betby.com, F12 → Rede → faça uma aposta → pedido <code>bet/place</code> → Cabeçalhos → <code>authorization</code> (o texto a seguir a «Bearer»).
+          Como obter: use a captura automática acima (ou em demo.betby.com, F12 → Rede → faça uma aposta → pedido <code>bet/place</code> → Cabeçalhos → <code>authorization</code>).
           Ao trocar de chave, a anterior continua a ser lida até as apostas feitas nela serem liquidadas.
         </p>
+        {/* Renovação automática da chave pela BETBY (sem reCAPTCHA) */}
+        <div className="mt-3 rounded-lg border border-bet62-border/70 bg-black/20 p-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-white/75">Renovação automática da chave</span>
+            <button onClick={() => void runRefresh()} disabled={refreshing || !s?.hasToken} className="inline-flex items-center gap-1.5 rounded-lg border border-bet62-border px-2.5 py-1.5 text-[11px] font-bold disabled:opacity-50">
+              {refreshing ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} Renovar agora
+            </button>
+          </div>
+          <p className="mt-1 text-[11px] text-white/45">
+            Depois de capturar a chave uma vez, o servidor renova-a sozinho pela BETBY (sem reCAPTCHA) antes de expirar — não é preciso voltar a fazer login.
+          </p>
+          {s?.refresh?.lastAt && (
+            <p className={cn('mt-1 text-[11px]', s.refresh.lastOk ? 'text-emerald-500' : 'text-amber-400')}>
+              Última tentativa {new Date(s.refresh.lastAt).toLocaleString('pt-PT')}: {s.refresh.lastOk ? `renovada ✓${s.refresh.lastExpiresAt ? ` (válida até ${new Date(s.refresh.lastExpiresAt).toLocaleString('pt-PT')})` : ''}` : `falhou — ${s.refresh.lastError ?? '—'}`}
+            </p>
+          )}
+          {refreshMsg && <p className="mt-1 text-[11px] text-white/70">{refreshMsg}</p>}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">

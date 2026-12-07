@@ -2,6 +2,7 @@ import { query } from './db';
 import { feedEvent, prematchEvents } from './betby-feed';
 import { ResultConflict, ingestResult, settleEvent, voidStale } from './settlement';
 import { ODDS_TOLERANCE, resultOf } from '../betby-result';
+import { refreshDemoToken } from './mirror';
 import type { BetbyEvent } from '../betby-core';
 
 // Motor de liquidação no servidor (24 h, sem o painel do admin aberto). A cada 10 s:
@@ -188,6 +189,8 @@ export async function settleCycle(owner: string, force = false) {
 
     // Bilhetes ganhos que ficaram em análise só por falta de confirmação e entretanto confirmados: pagar.
     st.decided += await releaseConfirmed();
+    // Mantém a chave da conta demo viva sozinha (renova pela BETBY, sem reCAPTCHA). Auto-limitado.
+    await refreshDemoToken().catch(() => undefined);
     st.ok = true;
     st.lastOkAt = new Date().toISOString();
   } catch (e) {
