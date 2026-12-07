@@ -140,6 +140,20 @@ export function IntegrationsCard() {
               {(af.logos as { warming: boolean }).warming ? ' · a descarregar…' : ''}
             </p>
           ) : null}
+          {(() => {
+            const g = data.goalApi as { enabled?: boolean; usedToday?: number; daily?: number; lastError?: string; test?: { ok: boolean; error?: string; today?: number; leagues?: string[] } } | undefined;
+            return (
+              <>
+                <Row name="GOAL API (estatísticas pré-jogo)" conf={!!g?.enabled} test={g?.test as never} />
+                <p className="text-xs text-white/50">
+                  Pedidos hoje: {String(g?.usedToday ?? 0)}/{String(g?.daily ?? '')}
+                  {g?.test?.ok ? ` · hoje na GOAL API: ${g.test.today} jogos${g.test.leagues?.length ? ` (${g.test.leagues.slice(0, 5).join(', ')}…)` : ''}` : ''}
+                  {g?.lastError ? ` · último erro: ${g.lastError}` : ''}
+                  {!g?.enabled ? ' · chave em falta (GOAL_API_KEY nas Variables do Railway)' : ''}
+                </p>
+              </>
+            );
+          })()}
           <Row name="Softbet (casino)" conf={!!sb?.configured} />
           <p className="text-xs text-white/50">{sb?.eurUsdRateConfigured ? 'taxa EUR/USD definida' : 'taxa EUR/USD em falta (SOFTBET_EUR_USD_RATE)'}</p>
           <details>
