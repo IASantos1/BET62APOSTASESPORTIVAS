@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { query, tx } from './db';
 import { setLeg, type LegRow, type LegStatus } from './settlement';
 
@@ -71,6 +72,90 @@ export function tokenInfo(token: string | null) {
   } catch {
     return { sub: null, expiresAt: null, expired: false, account: null, brand: null, currency: null, invalid: true };
   }
+}
+
+/** Decodifica o conteúdo (payload) de um JWT sem verificar a assinatura. */
+function jwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    const part = token.split('.')[1];
+    return JSON.parse(Buffer.from(part.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8')) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/** Parece a chave (JWT) de um jogador da BETBY: tem marca/site/moeda e ainda não expirou. */
+function looksLikeBetbyToken(token: string): boolean {
+  if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token) || token.length > 4000) return false;
+  const p = jwtPayload(token);
+  if (!p) return false;
+  const exp = Number(p.exp);
+  if (Number.isFinite(exp) && exp * 1000 < Date.now()) return false;
+  return 'brand_id' in p || 'site_id' in p || 'currency' in p;
+}
+
+// ---------- captura da chave (o admin faz login no demo e a chave chega sozinha) ----------
+// O admin gera um código; abre demo.betby.com, faz login (o reCAPTCHA só o humano o resolve) e corre
+// o atalho/um colar na consola, que procura a chave no armazenamento da página e a envia para cá com
+// o código. Nada de F12 na rede nem de copiar o cabeçalho à mão.
+
+interface CaptureState {
+  code: string | null;
+  codeExp: number | null;
+  /** última chave recebida (para o admin ver "recebida ✓"). */
+  lastAt: string | null;
+  lastSub: string | null;
+  lastAccount: string | null;
+}
+
+const CAPTURE_TTL_MS = 20 * 60_000;
+
+async function getCapture(): Promise<CaptureState> {
+  const r = (await query<{ value: CaptureState }>(`SELECT value FROM app_settings WHERE key = 'betby_capture'`))[0];
+  return r?.value ?? { code: null, codeExp: null, lastAt: null, lastSub: null, lastAccount: null };
+}
+
+async function saveCapture(s: CaptureState) {
+  await query(
+    `INSERT INTO app_settings (key, value, updated_at) VALUES ('betby_capture', $1, now())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+    [JSON.stringify(s)],
+  );
+}
+
+/** Gera um código novo (válido 20 min) para esta captura. */
+export async function newCaptureCode(): Promise<CaptureState> {
+  const prev = await getCapture();
+  const next: CaptureState = { ...prev, code: randomBytes(18).toString('base64url'), codeExp: Date.now() + CAPTURE_TTL_MS };
+  await saveCapture(next);
+  return next;
+}
+
+/** Estado da captura (para o admin saber se o código ainda vale e se já chegou chave). */
+export async function captureStatus(): Promise<{ active: boolean; expiresInSec: number; lastAt: string | null; lastAccount: string | null; lastSub: string | null }> {
+  const s = await getCapture();
+  const active = !!s.code && !!s.codeExp && s.codeExp > Date.now();
+  return { active, expiresInSec: active ? Math.round((s.codeExp! - Date.now()) / 1000) : 0, lastAt: s.lastAt, lastAccount: s.lastAccount, lastSub: s.lastSub };
+}
+
+/** O atalho envia as chaves que encontrou no demo; guardamos a melhor (válida, mais longa). */
+export async function captureFromTokens(code: string, tokens: string[]): Promise<{ saved: boolean; error?: string; account?: string | null; sub?: string | null; expiresAt?: string | null }> {
+  const s = await getCapture();
+  if (!s.code || !code || s.code !== code) return { saved: false, error: 'Código inválido ou já usado. Gere um novo no admin.' };
+  if (!s.codeExp || s.codeExp < Date.now()) return { saved: false, error: 'Código expirado. Gere um novo no admin.' };
+  const good = (Array.isArray(tokens) ? tokens : [])
+    .filter((t) => typeof t === 'string')
+    .map((t) => t.trim().replace(/^Bearer\s+/i, ''))
+    .filter(looksLikeBetbyToken);
+  if (!good.length) return { saved: false, error: 'Nenhuma chave da BETBY encontrada na página. Faça login no demo primeiro.' };
+  // A que expira mais tarde (a mais fresca).
+  good.sort((a, b) => (Number(jwtPayload(b)?.exp) || 0) - (Number(jwtPayload(a)?.exp) || 0));
+  const token = good[0];
+  await saveMirrorSettings({ token });
+  const info = tokenInfo(token);
+  // O código fica ativo (renovação automática enquanto a aba do demo estiver aberta).
+  await saveCapture({ ...s, lastAt: new Date().toISOString(), lastSub: info?.sub ?? null, lastAccount: info?.account ?? null });
+  return { saved: true, account: info?.account ?? null, sub: info?.sub ?? null, expiresAt: info?.expiresAt ?? null };
 }
 
 export const legKey = (l: { event_id: string; market_id: string; variant: string; outcome_id: string }) => `${l.event_id}|${l.market_id}|${l.variant}|${l.outcome_id}`;

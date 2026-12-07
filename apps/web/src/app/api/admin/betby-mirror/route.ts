@@ -4,7 +4,7 @@ import { fail, json, route } from '../../../../lib/server/auth';
 import { hasDatabase } from '../../../../lib/server/db';
 import { feedStatus } from '../../../../lib/server/betby-feed';
 import {
-  accountsToRead, applyMyBets, serverTest, getMirrorSettings, getServerStatus, mirrorSummary, queueOpenLegs, serverActive, recordPlacement, saveMirrorSettings, toPlace, tokenInfo, type MyBet,
+  accountsToRead, applyMyBets, serverTest, getMirrorSettings, getServerStatus, mirrorSummary, queueOpenLegs, serverActive, recordPlacement, saveMirrorSettings, toPlace, tokenInfo, newCaptureCode, captureStatus, type MyBet,
 } from '../../../../lib/server/mirror';
 
 export const dynamic = 'force-dynamic';
@@ -72,6 +72,12 @@ export const POST = route(async (req: Request) => {
     const s = await saveMirrorSettings(patch);
     return json({ ok: true, enabled: s.enabled, stake: s.stake, hasToken: !!s.token, tokenInfo: tokenInfo(s.token) });
   }
+  if (b.action === 'newCapture') {
+    const c = await newCaptureCode();
+    const origin = new URL(req.url).origin;
+    return json({ ok: true, code: c.code, origin });
+  }
+  if (b.action === 'captureStatus') return json(await captureStatus());
   if (b.action === 'serverTest') return json(await serverTest());
   if (b.action === 'discoverToken') {
     const { discoverBetbyToken } = await import('../../../../lib/server/betby-discover');
