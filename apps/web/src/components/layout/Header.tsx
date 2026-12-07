@@ -173,6 +173,10 @@ export function Header() {
                             <p className="font-semibold truncate">{user.firstName ? `${user.firstName} ${user.lastName ?? ''}` : user.email}</p>
                             <p className="text-xs text-white/50 truncate">{user.email}</p>
                           </div>
+                          <div className="flex items-center justify-between gap-2 px-3 py-2 mb-1 rounded-xl bg-bet62-surface-2">
+                            <span className="flex items-center gap-2 text-sm text-white/70"><Wallet size={15} /> Saldo</span>
+                            <span className="font-mono font-bold text-bet62-primary">{formatCurrencyEUR(balance)}</span>
+                          </div>
                           {[
                             { label: 'Perfil', icon: User, href: '/conta' },
                             { label: 'Depósito', icon: ArrowRightLeft, href: '/carteira/deposito' },
@@ -216,11 +220,14 @@ export function Header() {
                   >
                     <Plus size={16} strokeWidth={2.5} />
                   </button>
-                  <div className="hidden">
-                    <span className="font-mono text-sm text-bet62-primary font-bold">
-                      {formatCurrencyEUR(balance)}
-                    </span>
-                  </div>
+                  <button
+                    onClick={() => router.push('/carteira/deposito')}
+                    className="inline-flex h-9 items-center gap-1 rounded-xl bg-bet62-primary px-2.5 text-white shadow-md active:scale-[0.98] shrink-0"
+                    aria-label="Saldo"
+                  >
+                    <Wallet size={14} />
+                    <span className="font-mono text-sm font-bold">{formatCurrencyEUR(balance)}</span>
+                  </button>
                   <div className="relative">
                     <button
                       onClick={() => setMenuOpen((v) => !v)}
@@ -242,6 +249,10 @@ export function Header() {
                           <div className="px-3 py-2 border-b border-bet62-border/60 mb-1">
                             <p className="font-semibold truncate">{user.firstName ? `${user.firstName} ${user.lastName ?? ''}` : user.email}</p>
                             <p className="text-xs text-white/50 truncate">{user.email}</p>
+                          </div>
+                          <div className="flex items-center justify-between gap-2 px-3 py-2 mb-1 rounded-xl bg-bet62-surface-2">
+                            <span className="flex items-center gap-2 text-sm text-white/70"><Wallet size={15} /> Saldo</span>
+                            <span className="font-mono font-bold text-bet62-primary">{formatCurrencyEUR(balance)}</span>
                           </div>
                           {[
                             { label: 'Perfil', icon: User, href: '/conta' },
