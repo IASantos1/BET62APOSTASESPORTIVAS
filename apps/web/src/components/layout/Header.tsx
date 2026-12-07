@@ -86,8 +86,8 @@ export function Header() {
     <>
       <div className="page-red-fade" aria-hidden />
       <header className="header-red sticky top-0 z-40 border-b shadow-[0_6px_24px_rgba(120,8,30,0.35)] pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto max-w-[1600px] px-4 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto max-w-[1600px] px-4 lg:px-8 h-16 flex items-center justify-between gap-2 lg:gap-4">
+          <div className="flex min-w-0 items-center gap-2 lg:gap-6">
             <button
               className="lg:hidden p-2 rounded-lg text-white/70 hover:text-bet62-primary hover:bg-white/5 transition"
               onClick={() => setMobileOpen(true)}
@@ -124,8 +124,10 @@ export function Header() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 lg:gap-3">
-            <MyBetsButton />
+          <div className="flex min-w-0 shrink-0 items-center gap-2 lg:gap-3">
+            <div className={isAuthenticated ? 'hidden md:flex' : 'flex'}>
+              <MyBetsButton />
+            </div>
             {!isAuthenticated || !user ? (
               <>
                 <Link
@@ -212,23 +214,16 @@ export function Header() {
                     </AnimatePresence>
                   </div>
                 </div>
-                <div className="md:hidden flex items-center gap-2">
-                  <button
-                    onClick={() => setDepositOpen(true)}
-                    className="h-9 w-9 rounded-xl bg-[#10b981] hover:bg-[#059669] shadow-md text-white font-bold flex items-center justify-center transition-all active:scale-[0.98] shrink-0"
-                    aria-label="Depósito rápido"
-                  >
-                    <Plus size={16} strokeWidth={2.5} />
-                  </button>
+                <div className="md:hidden flex min-w-0 items-center gap-1.5">
                   <button
                     onClick={() => router.push('/carteira/deposito')}
-                    className="inline-flex h-9 items-center gap-1 rounded-xl bg-bet62-primary px-2.5 text-white shadow-md active:scale-[0.98] shrink-0"
+                    className="inline-flex h-9 min-w-0 items-center gap-1 rounded-xl bg-bet62-primary px-2 text-white shadow-md active:scale-[0.98]"
                     aria-label="Saldo"
                   >
-                    <Wallet size={14} />
-                    <span className="font-mono text-sm font-bold">{formatCurrencyEUR(balance)}</span>
+                    <Wallet size={13} className="shrink-0" />
+                    <span className="truncate font-mono text-xs font-bold leading-none">{formatCurrencyEUR(balance)}</span>
                   </button>
-                  <div className="relative">
+                  <div className="relative shrink-0">
                     <button
                       onClick={() => setMenuOpen((v) => !v)}
                       className="flex items-center gap-1.5 p-1 pr-2 rounded-full border border-bet62-border hover:border-bet62-primary/50 transition bg-bet62-surface/60"

@@ -158,6 +158,113 @@ export async function captureFromTokens(code: string, tokens: string[]): Promise
   return { saved: true, account: info?.account ?? null, sub: info?.sub ?? null, expiresAt: info?.expiresAt ?? null };
 }
 
+// ---------- renovação automática da chave (sem reCAPTCHA) ----------
+// O demo da BETBY renova a chave com PATCH /api/v2/auth/token {ttl: <segundos>} + Authorization Bearer
+// (é o botão "Update token" do demo). Ao contrário do login, isto NÃO tem reCAPTCHA: com uma chave
+// válida obtemos outra mais fresca. Então, depois de capturar a chave uma vez (login humano), o
+// servidor mantém-na viva sozinho — nunca mais expira nem fica presa.
+
+const REFRESH_TTL_SEC = 7 * 24 * 3600; // pedimos 7 dias de validade a cada renovação
+const REFRESH_WHEN_UNDER_MS = 3 * 24 * 3600_000; // renova quando faltam menos de 3 dias
+const REFRESH_MIN_GAP_MS = 60 * 60_000; // no máximo uma tentativa por hora
+
+interface RefreshState {
+  lastAt: string | null;
+  lastOk: boolean;
+  lastError: string | null;
+  lastExpiresAt: string | null;
+}
+
+async function getRefreshState(): Promise<RefreshState> {
+  const r = (await query<{ value: RefreshState }>(`SELECT value FROM app_settings WHERE key = 'betby_refresh'`))[0];
+  return r?.value ?? { lastAt: null, lastOk: false, lastError: null, lastExpiresAt: null };
+}
+
+async function saveRefreshState(s: RefreshState) {
+  await query(
+    `INSERT INTO app_settings (key, value, updated_at) VALUES ('betby_refresh', $1, now())
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+    [JSON.stringify(s)],
+  );
+}
+
+const betbyBase = () => (process.env.NEXT_PUBLIC_BETBY_BASE_URL || 'https://demoapi.betby.com').replace(/\/$/, '');
+
+/** Extrai a chave (JWT) de uma resposta da BETBY, seja {data:{token}}, {token} ou texto puro. */
+function tokenFromResponse(body: unknown): string | null {
+  if (typeof body === 'string') return looksLikeBetbyToken(body.trim()) ? body.trim() : null;
+  const o = body as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const cand = o?.data?.token ?? o?.token ?? o?.data ?? null;
+  return typeof cand === 'string' && looksLikeBetbyToken(cand.trim()) ? cand.trim() : null;
+}
+
+/**
+ * Renova a chave da conta demo pela própria BETBY (sem reCAPTCHA). Corre no servidor (a BETBY só
+ * responde ao Railway). Guarda a chave nova e, se falhar, mantém a atual e regista o erro.
+ */
+export async function refreshDemoToken(force = false): Promise<{ ok: boolean; skipped?: string; error?: string; expiresAt?: string | null }> {
+  const { token } = await getMirrorSettings();
+  if (!token) return { ok: false, skipped: 'sem chave' };
+  const info = tokenInfo(token);
+  if (info?.invalid) return { ok: false, skipped: 'chave inválida' };
+  if (info?.expired) return { ok: false, skipped: 'chave expirada (é preciso capturar de novo)' };
+
+  const st = await getRefreshState();
+  const now = Date.now();
+  if (!force) {
+    if (st.lastAt && now - Date.parse(st.lastAt) < REFRESH_MIN_GAP_MS) return { ok: false, skipped: 'há pouco' };
+    const leftMs = info?.expiresAt ? Date.parse(info.expiresAt) - now : 0;
+    if (leftMs > REFRESH_WHEN_UNDER_MS) return { ok: false, skipped: 'ainda válida' };
+  }
+
+  const lang = (jwtPayload(token)?.lang as string) || undefined;
+  const body: Record<string, unknown> = { ttl: REFRESH_TTL_SEC };
+  if (lang) body.lang = new Intl.Locale(lang).baseName;
+
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15_000);
+  try {
+    const r = await fetch(`${betbyBase()}/api/v2/auth/token`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+      signal: ctl.signal,
+    });
+    const text = await r.text();
+    let parsed: unknown = text;
+    try { parsed = JSON.parse(text); } catch { /* texto puro */ }
+    if (!r.ok) {
+      const err = `HTTP ${r.status}${text ? `: ${text.slice(0, 120)}` : ''}`;
+      await saveRefreshState({ ...st, lastAt: new Date().toISOString(), lastOk: false, lastError: err });
+      return { ok: false, error: err };
+    }
+    const fresh = tokenFromResponse(parsed);
+    if (!fresh) {
+      const err = 'resposta sem chave reconhecível';
+      await saveRefreshState({ ...st, lastAt: new Date().toISOString(), lastOk: false, lastError: err });
+      return { ok: false, error: err };
+    }
+    const freshInfo = tokenInfo(fresh);
+    // Só troca se a nova for mesmo mais fresca (evita regredir por uma resposta estranha).
+    const newer = (Number(jwtPayload(fresh)?.exp) || 0) >= (Number(jwtPayload(token)?.exp) || 0);
+    if (fresh !== token && newer) await saveMirrorSettings({ token: fresh });
+    await saveRefreshState({ lastAt: new Date().toISOString(), lastOk: true, lastError: null, lastExpiresAt: freshInfo?.expiresAt ?? null });
+    return { ok: true, expiresAt: freshInfo?.expiresAt ?? null };
+  } catch (e) {
+    const err = (e as Error).name === 'AbortError' ? 'tempo esgotado' : (e as Error).message;
+    await saveRefreshState({ ...st, lastAt: new Date().toISOString(), lastOk: false, lastError: err });
+    return { ok: false, error: err };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Estado da renovação automática (para o admin). */
+export async function refreshStatus(): Promise<RefreshState> {
+  return getRefreshState();
+}
+
 export const legKey = (l: { event_id: string; market_id: string; variant: string; outcome_id: string }) => `${l.event_id}|${l.market_id}|${l.variant}|${l.outcome_id}`;
 
 /** Põe na fila as seleções BETBY em aberto que ainda não foram enviadas (bilhetes das últimas 24 h). */

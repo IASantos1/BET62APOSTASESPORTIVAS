@@ -4,7 +4,7 @@ import { fail, json, route } from '../../../../lib/server/auth';
 import { hasDatabase } from '../../../../lib/server/db';
 import { feedStatus } from '../../../../lib/server/betby-feed';
 import {
-  accountsToRead, applyMyBets, serverTest, getMirrorSettings, getServerStatus, mirrorSummary, queueOpenLegs, serverActive, recordPlacement, saveMirrorSettings, toPlace, tokenInfo, newCaptureCode, captureStatus, type MyBet,
+  accountsToRead, applyMyBets, serverTest, getMirrorSettings, getServerStatus, mirrorSummary, queueOpenLegs, serverActive, recordPlacement, saveMirrorSettings, toPlace, tokenInfo, newCaptureCode, captureStatus, refreshDemoToken, refreshStatus, type MyBet,
 } from '../../../../lib/server/mirror';
 
 export const dynamic = 'force-dynamic';
@@ -37,6 +37,7 @@ export const GET = route(async () => {
     token: active ? s.token : null,
     oldAccounts: (s.oldTokens ?? []).map((t) => tokenInfo(t)),
     tokenInfo: info,
+    refresh: await refreshStatus(),
     place: active ? await toPlace(20) : [],
     // Contas a ler no my_bets/list: a atual e as anteriores que ainda têm apostas em aberto.
     accounts: active ? await accountsToRead(s.token, s.oldTokens ?? []) : [],
@@ -78,6 +79,7 @@ export const POST = route(async (req: Request) => {
     return json({ ok: true, code: c.code, origin });
   }
   if (b.action === 'captureStatus') return json(await captureStatus());
+  if (b.action === 'refreshNow') return json(await refreshDemoToken(true));
   if (b.action === 'serverTest') return json(await serverTest());
   if (b.action === 'discoverToken') {
     const { discoverBetbyToken } = await import('../../../../lib/server/betby-discover');
