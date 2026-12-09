@@ -89,6 +89,48 @@ export function verifySoftbetCallback(fields: Record<string, string>, headers: H
   return a.length === b.length && a.length > 0 && timingSafeEqual(a, b);
 }
 
+/** Origem do site configurada no Sportsbook Studio (opcional quando só existe uma). */
+export function softbetSportsbookOrigin() {
+  const origin = (process.env.SOFTBET_SPORTSBOOK_ORIGIN || '').trim().replace(/\/+$/, '');
+  return /^https:\/\/[^/\s]+$/i.test(origin) ? origin : '';
+}
+
+type SportsbookSession = { session_token: string; expires_at?: string };
+
+/** Sessão de jogador do sportsbook Softbet (guia 3.1): moeda EUR com referência USD assinada. */
+export async function softbetSportsbookSession(player: { id: string; name: string }, ip: string | null, userAgent: string) {
+  const fields: Record<string, string> = {
+    player_id: String(player.id),
+    currency: 'EUR',
+    usd_rate: softbetEurUsdRate(),
+    wallet_id: `betflex-eur-${player.id}`,
+    display_name: player.name.slice(0, 120) || 'Jogador',
+    user_agent: userAgent.slice(0, 500),
+    ttl_minutes: '60',
+  };
+  if (ip) fields.ip = ip;
+  const origin = softbetSportsbookOrigin();
+  if (origin) fields.origin = origin;
+  const data = await softbetCall<SportsbookSession>('POST', '/api/v1/sportsbook/sessions', fields);
+  if (!data?.session_token) throw new SoftbetError('A Softbet não devolveu a sessão do sportsbook.');
+  return { session_token: data.session_token, expires_at: data.expires_at };
+}
+
+/** Sessão de visitante (guia 3.4): só navegação, sem apostas. */
+export async function softbetSportsbookGuest(ip: string, origin: string) {
+  const data = await softbetCall<{ session_token?: string; token?: string; expires_at?: string }>(
+    'POST', '/api/v1/sportsbook/sessions/guest', { origin, ip, ttl_minutes: '15' },
+  );
+  const token = data?.session_token || data?.token;
+  if (!token) throw new SoftbetError('A Softbet não devolveu a sessão de visitante.');
+  return { session_token: token, expires_at: data.expires_at };
+}
+
+/** Termina as sessões do sportsbook de um jogador (guia 3.2), por exemplo ao terminar sessão no site. */
+export async function softbetRevokeSportsbook(playerId: string) {
+  return softbetCall<{ revoked: number }>('DELETE', '/api/v1/sportsbook/sessions', { player_id: String(playerId) });
+}
+
 export function newSoftbetSessionId() {
   return randomUUID().replace(/-/g, '');
 }
@@ -191,6 +233,13 @@ export async function handleSoftbetWallet(fields: Record<string, string>, nonce:
       const txType = action === 'refund' || action === 'sportsbook.refund' ? 'refund' : 'payout';
       const balance = amountCents === 0 ? Number(player.balance_cents) : await moveBalance(client, playerId, txType, amountCents, { reference: transactionId, note: `Softbet ${action}` });
       if (action === 'refund') await client.query('UPDATE softbet_transactions SET reversed_at = now() WHERE transaction_id = $1', [fields.bet_transaction_id || fields.parent_transaction_id]);
+      // Reembolso total (void) de uma aposta desportiva: um rollback posterior do mesmo débito não devolve outra vez.
+      if (action === 'sportsbook.refund' && fields.original_transaction_id) {
+        await client.query(
+          "UPDATE softbet_transactions SET reversed_at = now() WHERE transaction_id = $1 AND user_id = $2 AND action = 'sportsbook.debit' AND status = 'RC_OK' AND reversed_at IS NULL AND amount_cents = $3",
+          [fields.original_transaction_id, playerId, amountCents],
+        );
+      }
       response = ok(balance, transactionId);
     } else {
       // Rollbacks of a sportsbook debit and slot transactions are idempotent even if they arrive first.
