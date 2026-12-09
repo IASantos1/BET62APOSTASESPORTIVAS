@@ -8,6 +8,7 @@ import {
   Gift,
   HelpCircle,
   ShieldCheck,
+  Trophy,
   Wallet,
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
@@ -15,6 +16,7 @@ import { Badge } from '../ui/Badge';
 
 const QUICK_LINKS = [
   { label: 'Ao Vivo', icon: Activity, href: '/live', hint: 'Futebol em tempo real' },
+  { label: 'Sportsbook', icon: Trophy, href: '/sportsbook', hint: 'Apostas desportivas Softbet' },
   { label: 'Cassino', icon: Dices, href: '/casino', hint: 'Jogos e provedores' },
   { label: 'Promoções', icon: Gift, href: '/promocoes', hint: 'Campanhas ativas', badge: '5' },
   { label: 'Carteira', icon: Wallet, href: '/carteira', hint: 'Depósitos e levantamentos' },
